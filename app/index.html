@@ -858,7 +858,7 @@ body.navigating #jx.on~#hud{top:calc(env(safe-area-inset-top) + min(28vh,230px) 
 .modes .btn.on .mico{filter:drop-shadow(0 0 2px #fff)}
 .hnext{display:block!important;line-height:1.7}.hnext span,.hnext b{display:inline}
 #hbot{padding:8px 12px 6px;gap:4px;flex-direction:column;align-items:stretch}#hbot .hrow{display:flex;align-items:center;gap:10px}#hbot .big{font-size:22px;white-space:nowrap;line-height:1.15}#hbot .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hbot .grow{min-width:0;flex:1}
-#hbot .hbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px dashed var(--edge);padding-top:6px}
+#hbot .hbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-top:1px dashed var(--edge);padding-top:6px}
 #hbot .hbtns .btn{flex-direction:column;gap:0;padding:4px 0;font-size:11.5px;font-weight:700;justify-content:center;border-radius:14px;min-width:0}#hbot .hbtns .btn i{font-style:normal;font-size:19px;line-height:1.2}
 #hbot .btn.dang{flex:none;padding:10px 18px;font-size:16px;font-weight:800}
 #fuelTip{position:absolute;z-index:42;left:12px;right:12px;margin:0 auto;max-width:420px;bottom:170px;border-radius:16px;padding:6px 10px;display:none;align-items:center;gap:8px;font-size:14px}
@@ -1102,6 +1102,8 @@ body.navigating #fabLoc{display:grid!important}
 #hbot #bOver{display:none!important}#fabOver{display:none;font-size:20px}body.navigating #fabOver{display:grid}
 .sigmk.me{cursor:pointer}
 #favCmp{bottom:calc(var(--nav) + 130px);display:none;font-size:15px;color:#e53935}#favCmp.on{display:grid}#favCmp i{font-style:normal;display:inline-block;transition:transform .2s}
+
+.nsRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--edge)}.nsRow .nsI{font-size:20px}.nsRow .nsN{flex:1;min-width:0;font-size:14px}.nsRow .nsN .sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nsRes{max-height:38vh;overflow:auto}
 </style>
 
 </head>
@@ -1142,7 +1144,7 @@ body.navigating #fabLoc{display:grid!important}
   </div>
   <div id="hbot" class="glass">
     <div class="hrow"><div class="grow"><div class="big" id="bEta">--:--</div><div class="sub" id="bRem">—</div></div><button class="btn dang" id="bEnd">結束</button></div>
-    <div class="hbtns"><button class="btn" id="bCam"><i>👮</i>回報測速</button><button class="btn" id="bView"><i>🧭</i>視角</button><button class="btn" id="bVoice"><i>🔊</i>語音</button><button class="btn" id="bOver"><i>🗺</i>全程</button></div>
+    <div class="hbtns"><button class="btn" id="bStop"><i>📍</i>停靠/終點</button><button class="btn" id="bCam"><i>👮</i>回報測速</button><button class="btn" id="bView"><i>🧭</i>視角</button><button class="btn" id="bVoice"><i>🔊</i>語音</button><button class="btn" id="bOver"><i>🗺</i>全程</button></div>
   </div>
   <div class="banner glass" id="banner"></div>
   <div id="roadNow" style="display:none"></div>
@@ -2371,7 +2373,13 @@ async function scootLane(locs,v,ext,t1){if(!t1||!t1.legs)return null;const pts=t
 function buildRoute(trip,v,extra){let pts=[],mans=[],legEnds=[];
  trip.legs.forEach(lg=>{const sh=decPoly(lg.shape),off=pts.length?pts.length-1:0;if(pts.length)sh.shift();pts=pts.concat(sh);
   lg.maneuvers.forEach(mn=>mans.push({type:mn.type,st:(mn.street_names||mn.begin_street_names||[])[0]||'',stAll:mn.street_names||[],idx:mn.begin_shape_index+off,len:mn.length*1000,time:mn.time,exit:mn.roundabout_exit_count,toll:mn.toll,hw:mn.highway,ferry:mn.ferry,side:mn.type===5?'右':mn.type===6?'左':''}));legEnds.push(pts.length-1)});
- const cum=cumDist(pts);
+let cum=cumDist(pts);
+ /* v2.5.2 終點前繞一圈:路線先經過終點旁邊(25 公尺內),又繞一圈才回到終點(例如為了讓終點在右手邊) → 第一次經過就結束,不用多繞 */
+ {const T=cum[cum.length-1],E=pts[pts.length-1],L0=legEnds.length>1?legEnds[legEnds.length-2]:0,kx=Math.cos(E[0]*R2)*111320,ky=110540,xy=q=>[(q[1]-E[1])*kx,(q[0]-E[0])*ky];
+  for(let i=L0;i<pts.length-2;i++){if(T-cum[i+1]<150)break;const a=xy(pts[i]),b=xy(pts[i+1]);if(segDist([0,0],a,b)>=25)continue;
+   const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-9,t=Math.max(0,Math.min(1,-(a[0]*dx+a[1]*dy)/L2)),q=[pts[i][0]+(pts[i+1][0]-pts[i][0])*t,pts[i][1]+(pts[i+1][1]-pts[i][1])*t];
+   const T0=T;pts=pts.slice(0,i+1).concat([q]);mans=mans.filter(mn=>mn.idx<=i&&![4,5,6].includes(mn.type));mans.push({type:4,st:'',stAll:[],idx:pts.length-1,len:0,time:0,side:''});legEnds[legEnds.length-1]=pts.length-1;cum=cumDist(pts);
+   const f=cum[cum.length-1]/T0;trip={...trip,summary:{...trip.summary,time:trip.summary.time*f,length:trip.summary.length*f}};break}}
  /* v2.4.3 同一條路上的小偏移(例如中興路在路口分成兩邊車道、圖資接成一個小折角):前後同名、整體方向幾乎沒變 → 當成直行,
     不再出現「右轉進入中興路」、連續轉彎警告和畫歪的路口示意圖 */
  for(let k=1;k<mans.length;k++){const mn=mans[k],pv=mans[k-1];if(![9,10,11,14,15,16,23,24].includes(mn.type)||!mn.st)continue;
@@ -2499,9 +2507,9 @@ function dispPts(r){if(r._dp&&r._dpN===r.pts.length)return r._dp;const P=r.pts;i
 /* 走過的部分變灰:在「同一條」顯示用路線上算出目前位置走到哪(長度比例),只往前找,不會跳到折返的另一段 */
 function lineProg(P,pos,st){st=st||{};const n=P?P.length:0;if(n<2||!pos)return{f:0,k:0,q:pos,a:0};
  if(st.P!==P){st.P=P;st.k=0;const kx=Math.cos(P[0][0]*R2)*111320,ky=110540,C=[0];for(let i=1;i<n;i++)C.push(C[i-1]+Math.hypot((P[i][1]-P[i-1][1])*kx,(P[i][0]-P[i-1][0])*ky));st.kx=kx;st.ky=ky;st.C=C}
- const kx=st.kx,ky=st.ky,C=st.C,scan=lo=>{let b=1e18,bk=lo,bt=0;for(let i=lo;i<n-1;i++){if(C[i]-C[lo]>3000&&b<60)break;const ax=(P[i][1]-pos[1])*kx,ay=(P[i][0]-pos[0])*ky,dx=(P[i+1][1]-P[i][1])*kx,dy=(P[i+1][0]-P[i][0])*ky,L2=dx*dx+dy*dy;
+ const kx=st.kx,ky=st.ky,C=st.C,scan=lo=>{let b=1e18,bk=lo,bt=0;for(let i=lo;i<n-1;i++){if(C[i]-C[lo]>3000&&b<60)break;if(st.hiA!=null&&C[i]>st.hiA&&b<60)break;const ax=(P[i][1]-pos[1])*kx,ay=(P[i][0]-pos[0])*ky,dx=(P[i+1][1]-P[i][1])*kx,dy=(P[i+1][0]-P[i][0])*ky,L2=dx*dx+dy*dy;
    const t=L2>0?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0,d=Math.hypot(ax+t*dx,ay+t*dy);if(d<b-.5){b=d;bk=i;bt=t}}return{b,bk,bt}};
- let lo=Math.max(0,st.k-3);if(st.ha!=null){const w=300+st.ha*.03;let i=0;while(i<n-2&&C[i+1]<st.ha-w)i++;lo=i}let r=scan(lo);if(r.b>150){const r2=scan(0);if(r2.b<r.b-20)r=r2}st.k=r.bk;
+ let lo=Math.max(0,st.k-3),hiA=1e18;if(st.ha!=null){const w=300+st.ha*.03;let i=0;while(i<n-2&&C[i+1]<st.ha-w)i++;lo=i;hiA=st.ha+w}st.hiA=hiA;let r=scan(lo);if(r.b>150){const r2=scan(0);if(r2.b<r.b-20)r=r2}st.k=r.bk;
  const i=r.bk,q=[P[i][0]+(P[i+1][0]-P[i][0])*r.bt,P[i][1]+(P[i+1][1]-P[i][1])*r.bt],a=C[i]+(C[i+1]-C[i])*r.bt,T=C[n-1]||1;return{f:Math.min(1,a/T),k:i,q,a}}
 /* 單一路線上色:走過的前段灰色、後面維持路線顏色(同一條線,不是兩條線疊在一起) */
 function gradStep(f,col,done){done=done||'#9aa4ad';return f>1e-5?['step',['line-progress'],done,Math.min(f,.99999),col]:['step',['line-progress'],col,.5,col]}
@@ -2619,7 +2627,7 @@ function onNavLoc(p){if(!N.on)return;N.pos=p;let r=N.route;const rec=N.rec,now=p
  let hold=false;if((s.d>thr||N.side>=2)&&!jump&&!backOrig&&s.d<170&&(p.spd||0)>1&&(p.acc||99)<=30){try{const rd=OSMC.near(p.lat,p.lon,15);if(rd){let ah=1e9;const a0=N.along+10;for(let d=a0;d<=Math.min(r.cum[r.cum.length-1],a0+450);d+=10){const q=pointAt(r.pts,r.cum,d).p;ah=Math.min(ah,dist(p.lat,p.lon,q[0],q[1]))}
    if(!N.sc)N.sc={t0:now,d:ah};/* v2.4.6 只有巷弄、服務道路、白名單街道這類小路才等比較久;一般道路(另一條大路)最多等 10 秒,很快就重新規劃 */const minor=/^(service|living_street|track|pedestrian|footway|unclassified)$/.test(rd.t.highway||'')||!!rd.t.pedok||!rd.t.name;if(now-N.sc.t0<(minor?45000:10000)&&ah<=N.sc.d+(minor?40:10)&&ah<(minor?150:60)){hold=true;N.sc.d=Math.min(N.sc.d,ah);if(!N.sc.b){N.sc.b=1;banner('↪ 走小路捷徑中,接回路線後繼續導航',3500)}}}}catch(e){}}if(!hold&&s.d<=thr)N.sc=null;
  if(backOrig){}else if(jump&&s.d>thr){}else if(hold){}else
- if((s.d>thr&&(p.acc||0)<Math.max(60,thr*1.5))||N.side>=2){N.offN++}else{N.offN=0;const back=(p.spd||0)>1.5?6:30;if(s.along>=N.along-back&&s.along>=N.along-30){N.along=Math.max(s.along,(p.spd||0)>1.5?N.along:s.along);N.lastIdx=r.cum.findIndex((c,i)=>i>=s.i-1&&r.cum[i+1]>N.along);if(N.lastIdx<0)N.lastIdx=s.i}turnPass(p,r);if(r===N.orig)N.origAl=N.along}
+ if((s.d>thr&&(p.acc||0)<Math.max(60,thr*1.5))||N.side>=2){N.offN++}else{N.offN=0;const back=(p.spd||0)>1.5?6:30;/* v2.5.2 路線繞回原地附近(例如終點前繞一圈):不要直接跳到後面那一段,只能往前推進合理的距離 */{const dtS=N.lpA?Math.max(1,(now-N.lpA)/1000):3,allow=Math.max(80,(p.spd||0)*dtS*2.5+50);if(s.along>N.along+allow){const iE=r.cum.findIndex(c=>c>N.along+allow);const s2=snap(r.pts,r.cum,p.lat,p.lon,Math.max(0,N.lastIdx-3),iE<0?r.pts.length:iE+1);if(s2.d<=thr)s=s2}}N.lpA=now;if(s.along>=N.along-back&&s.along>=N.along-30){N.along=Math.max(s.along,(p.spd||0)>1.5?N.along:s.along);N.lastIdx=r.cum.findIndex((c,i)=>i>=s.i-1&&r.cum[i+1]>N.along);if(N.lastIdx<0)N.lastIdx=s.i}turnPass(p,r);if(r===N.orig)N.origAl=N.along}
  const on=s.d<thr&&!N.side,pos=side?side.p:on?pointAt(r.pts,r.cum,N.along).p:[p.lat,p.lon];
  /* 目前在路線中心線的左/右多少公尺(估計目前在第幾車道用) */
  try{const a=r.pts[s.i],b=r.pts[Math.min(s.i+1,r.pts.length-1)],cx=Math.cos(a[0]*R2),bx=(b[1]-a[1])*cx,by=b[0]-a[0],px=(p.lon-a[1])*cx,py=p.lat-a[0],cr=bx*py-by*px;N.lat={off:(cr>0?-1:1)*s.d,acc:p.acc||99,t:Date.now(),along:s.along}}catch(e){N.lat=null}
@@ -2633,10 +2641,36 @@ function onNavLoc(p){if(!N.on)return;N.pos=p;let r=N.route;const rec=N.rec,now=p
    if(!wp.through){const nx=r.locPts[N.passed+1];speak(`已抵達中途點 ${wp.name||N.passed}。繼續前往 ${nx&&nx.name||'下一站'}`);banner(`✅ 已抵達 ${wp.name||'中途點'},自動接續下一段`)}else banner(`${wp.poi==='fuel'?'⛽':'🏪'} 經過 ${wp.name}`)}else break}
  /* 抵達 */
  const tot=r.cum[r.cum.length-1],last=r.locPts[r.locPts.length-1];
- if(!N.arrived&&((N.along>=tot-20&&dist(p.lat,p.lon,last.lat,last.lon)<Math.max(80,(p.acc||10)*2))||dist(p.lat,p.lon,last.lat,last.lon)<25)){N.arrived=true;speak('已抵達目的地'+(last.name?','+last.name:''));banner('🏁 已抵達目的地',4500);setTimeout(()=>{if(N.on&&N.arrived)endNav(true)},5000)}
+ /* v2.5.2 真的到了才說抵達:沿路線剩不到 10 公尺且離路線終點 25 公尺內,或離終點 12 公尺內(以前剩 20 公尺、離終點 80 公尺內就算) */
+ const endP=r.pts[r.pts.length-1],dEnd=dist(p.lat,p.lon,endP[0],endP[1]),dDst=dist(p.lat,p.lon,last.lat,last.lon);
+ if(!N.arrived&&((N.along>=tot-10&&dEnd<Math.max(25,Math.min(40,(p.acc||10))))||dDst<12||(N.along>=tot-3&&dEnd<60))){N.arrived=true;speak('已抵達目的地'+(last.name?','+last.name:''));banner('🏁 已抵達目的地',4500);setTimeout(()=>{if(N.on&&N.arrived)endNav(true)},5000)}
  /* 偏離 → 重新規劃 */
  if(N.offN>=3&&now-N.lastReroute>8000&&!N.arrived&&!N.sim)reroute(p);
  updHud(p)}
+/* ---------- v2.5.2 導航中修改終點、新增臨時停靠點 ---------- */
+function navRest(){const r=N.route;return r.locPts.slice(N.passed+1).filter((q,i,A)=>i===A.length-1||!q.past&&(!q.through||q.poi||q.user))}
+function navInsertStop(L,pt){/* 依沿路線的先後順序插入;離路線太遠就放在終點前 */const r=N.route,sa=snap(r.pts,r.cum,pt.lat,pt.lon);let k=L.length-1;
+ if(sa.d<400){for(let i=0;i<L.length-1;i++){const a=snap(r.pts,r.cum,L[i].lat,L[i].lon).along;if(a>sa.along){k=i;break}}}L.splice(k,0,pt);return L}
+async function navEditApply(L){if(!N.on||!L.length)return;const r=N.route,pk=q=>({name:q.name||'',lat:q.lat,lon:q.lon,addr:q.addr||''});
+ r.locPts=r.locPts.slice(0,N.passed+1).concat(L.map(q=>q.poi||q.through?q:{...pk(q),user:1}));const d=L[L.length-1];
+ N.rec.to=pk(d);N.rec.via=(N.rec.via||[]).concat(L.slice(0,-1).filter(q=>!q.through).map(pk)).filter((q,i,A)=>A.findIndex(z=>z.lat===q.lat&&z.lon===q.lon)===i);
+ /* 終點/停靠點換了:不要再拉回原本那條路線 */N.orig=null;N.base=null;N.rjMiss=9;N.arrived=false;
+ try{addRecent(pk(d))}catch(e){}const p=N.lastP||N.pos;if(!p)return toast('還沒有定位');await reroute(p,'edit')}
+async function navEditQuick(pt,how){const L=navRest().slice();if(how==='dest'){L[L.length-1]=pt}else navInsertStop(L,pt);await navEditApply(L)}
+async function navEdit(){if(typeof Transit!=='undefined'&&Transit.riding)return toast('搭車追蹤中不能修改停靠點');if(!N.on||!N.route)return toast('導航中才能修改終點與停靠點');
+ let L=navRest().map(q=>({...q}));const L0=JSON.stringify(L.map(q=>[q.lat,q.lon]));const p=N.lastP||N.pos;
+ const row=(q,i)=>{const last=i===L.length-1;return`<div class="nsRow"><span class="nsI">${last?'🏁':q.poi==='fuel'?'⛽':q.poi?'🏪':'📍'}</span><div class="nsN"><b>${last?'終點':'停靠 '+(i+1)}</b> ${esc(q.name||'地點')}${q.addr?`<div class="sub">${esc(q.addr)}</div>`:''}</div>${last?'':`<button class="btn sm" data-del="${i}">✕</button>`}</div>`};
+ const favs=Object.values(DB.fav).filter(f=>f.lat!=null).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,12);
+ const res=(q,i)=>`<div class="nsRow"><div class="nsN">${esc(q.name||'')}<div class="sub">${esc(q.addr||'')}${p?' · '+fmtM(dist(p.lat,p.lon,q.lat,q.lon)):''}</div></div><button class="btn sm" data-add="${i}">＋停靠</button><button class="btn sm pri" data-dst="${i}">🏁 終點</button></div>`;
+ let R=favs.map(f=>({name:f.name||f.addr,addr:'⭐ '+(f.addr||''),lat:f.lat,lon:f.lon}));
+ const x=await dlg(`<h3>📍 修改終點 / 停靠點</h3><div id="nsList"></div><input id="nsQ" placeholder="搜尋地點、地址(或從下面的收藏選)" style="width:100%;margin:8px 0 4px"><div id="nsRes" class="nsRes"></div>
+  <div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">取消</button><button class="btn pri" data-x="ok" id="nsOk">套用並重新規劃</button></div>`,(c,done)=>{
+   const draw=()=>{c.querySelector('#nsList').innerHTML=L.map(row).join('');c.querySelector('#nsRes').innerHTML=R.length?R.map(res).join(''):'<p class="sub">找不到地點</p>';c.querySelector('#nsOk').disabled=JSON.stringify(L.map(q=>[q.lat,q.lon]))===L0};
+   c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.del!=null){L.splice(+b.dataset.del,1);draw()}else if(b.dataset.add!=null){navInsertStop(L,{...R[+b.dataset.add]});draw()}else if(b.dataset.dst!=null){L[L.length-1]={...R[+b.dataset.dst]};draw()}});
+   let qt=0;c.querySelector('#nsQ').addEventListener('input',e=>{clearTimeout(qt);const q=e.target.value.trim();qt=setTimeout(async()=>{if(!q){R=favs.map(f=>({name:f.name||f.addr,addr:'⭐ '+(f.addr||''),lat:f.lat,lon:f.lon}));draw();return}
+    try{R=(await geocode(q,p?[p.lat,p.lon]:null)).filter(o=>o.lat!=null).slice(0,10)}catch(err){R=[]}draw()},450)});draw()});
+ if(x==='ok'&&JSON.stringify(L.map(q=>[q.lat,q.lon]))!==L0)await navEditApply(L)}
+$('#bStop').onclick=navEdit;
 /* 偏離路線時優先接回「一開始選的路線」:找原路線前方最近的接回點,只重新規劃中間這一小段,之後完全照原路線走;
    同時算一條全新路線備用,只有接回原路線明顯比較久(超過 1.5 倍)才改走新路線 */
 function snapAhead(B,p,from){let best={d:1e9,along:from};const kx=Math.cos(p.lat*R2)*111320,ky=110540;
@@ -2649,7 +2683,7 @@ function snapAhead(B,p,from){let best={d:1e9,along:from};const kx=Math.cos(p.lat
 function recentBrg(p){try{const T=(N.rec&&N.rec.trk)||[];for(let i=T.length-1;i>=0&&i>T.length-40;i--){const q=T[i],d=dist(q[1],q[2],p.lat,p.lon);if(d>=15)return bearing(q[1],q[2],p.lat,p.lon)}}catch(e){}return null}
 function tripUturns(t){let n=0;(t.legs||[]).forEach(l=>(l.maneuvers||[]).forEach(m=>{if(m.type===12||m.type===13)n++}));return n}
 function tripCost(t){const s=t.summary||{};return(s.time||0)+tripUturns(t)*150+(s.length||0)*1000*.03}
-async function reroute(p,why){N.lastReroute=Date.now();N.offN=0;if(why==='closure')banner('🚧 前方路段無法通行,幫你改道中…');else{banner('↻ 偏離路線,重新找最順的路…');speak('偏離路線,重新規劃')}
+async function reroute(p,why){N.lastReroute=Date.now();N.offN=0;if(why==='closure')banner('🚧 前方路段無法通行,幫你改道中…');else if(why==='edit')banner('↻ 依新的停靠點/終點規劃路線…');else{banner('↻ 偏離路線,重新找最順的路…');speak('偏離路線,重新規劃')}
  const r=N.route;/* 自動產生的途經點(「你走過的路線」、接回原路線用的點)不再強迫經過;你自己設的中途點、加油站保留 */
  const rest=r.locPts.slice(N.passed+1).filter((q,i,A)=>i===A.length-1||(!q.past&&(!q.through||snap(r.pts,r.cum,q.lat,q.lon).along>N.along+40)));
  const pts=[{lat:p.lat,lon:p.lon,name:'目前位置'}].concat(rest);const v=['fuel','cvs','alt','past','habit'].includes(r.v)?'best':r.v;
@@ -2682,7 +2716,7 @@ async function reroute(p,why){N.lastReroute=Date.now();N.offN=0;if(why==='closur
   const nr=Object.assign(buildRoute(W.t,r.v,r.extra),{locPts:W.lp});N.route=nr;N.passed=0;N.along=0;AN.al=null;AN.fixAl=null;N.lastIdx=0;N.spoken={};N.rec.reroutes++;N.rec.alt=(N.rec.alt||[]).concat([encPoly(dpS(nr.pts,2.5,4000))]);
   if(W.rj){N.baseAl=rj.al;N.rjLast=true;N.rjAlong=snap(nr.pts,nr.cum,rj.J[0],rj.J[1]).along}else{N.base={pts:nr.pts,cum:nr.cum};N.baseAl=0}
   N.rrLog=(N.rrLog||[]).concat([{t:Date.now(),rj:W.rj,n:C.length,u:tripUturns(W.t),len:Math.round(W.t.summary.length*1000)}]);
-  drawNavRoute();landmarksFor(nr);fetchLanes(nr);routePrep(nr);if(W.hab)nr.v='habit';banner(W.hab?'✔ 已改走你常走的路':W.rj?'✔ 已接回原本的路線':'✔ 已改走從這裡到終點最順的路線',2500);if(W.hab)speak('已改走你常走的路')}
+  drawNavRoute();landmarksFor(nr);fetchLanes(nr);routePrep(nr);if(W.hab)nr.v='habit';banner(why==='edit'?'✔ 路線已更新':W.hab?'✔ 已改走你常走的路':W.rj?'✔ 已接回原本的路線':'✔ 已改走從這裡到終點最順的路線',2500);if(why==='edit'){const d=W.lp[W.lp.length-1],ns=W.lp.filter((q,i)=>i>0&&i<W.lp.length-1&&!q.through&&!q.past).length;speak(`路線已更新${ns?',途中停靠'+ns+'個地點':''},前往${d&&d.name||'目的地'}`)}if(W.hab)speak('已改走你常走的路')}
  catch(e){banner('重新規劃失敗:'+e.message,3000)}}
 let bnT=0;function banner(t,ms=3500){const b=$('#banner');b.textContent=t;b.onclick=null;b.style.display='block';
  /* 導航中放在上方資訊卡的下面,不擋到轉彎與照相資訊 */
@@ -2930,7 +2964,7 @@ const gjLine=pts=>({type:'Feature',geometry:{type:'LineString',coordinates:pts.m
 function glRoute(){if(!GLV.ready||!N.route||!N.on)return;(GLV.wpm||[]).forEach(k=>k.remove());GLV.wpm=[];const r=N.route,m=GLV.map;m.getSource('rt').setData(gjLine(dispPts(r)));GLV.rtCol=cssv('--route');N.dpSt={};N.dpF=-1;rtGrad(0);try{m.getSource('dn').setData(gjLine([]))}catch(e){}
  GLV.wps.forEach(x=>x.remove());GLV.wps=r.locPts.slice(1).filter(p=>!p.past).map((p,i,A)=>{const e=document.createElement('div');e.className='wpm';const last=i===A.length-1;e.style.cssText='width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center';e.style.setProperty('--wbg',p.through?'#6f7d4c':last?'#c0392b':'#e08a2b');e.textContent=p.through?(p.poi==='fuel'?'⛽':'🏪'):last?'終':String(i+1);
   return new maplibregl.Marker({element:e}).setLngLat([p.lon,p.lat]).addTo(m)})}
-function navProg(pos){return lineProg(dispPts(N.route),pos,N.dpSt||(N.dpSt={}))}
+function navProg(pos){const st=N.dpSt||(N.dpSt={}),r=N.route,D=dispPts(r);/* v2.5.2 用導航自己的進度當提示:畫面上灰色(走過)不會跳到路線後面繞回來的那一段 */if(r&&r.cum&&N.along!=null){const T=r.cum[r.cum.length-1]||1;if(!st.C||st.P!==D){st.ha=null}else st.ha=N.along/T*st.C[st.C.length-1]}return lineProg(D,pos,st)}
 function glDone(pos,pr){if(!GLV.ready||!navWant())return;pr=pr||navProg(pos);if(Math.abs(pr.f-(N.dpF==null?-1:N.dpF))<2e-5)return;N.dpF=pr.f;rtGrad(pr.f)}
 function glUpdate(pos,jump,brg){if(!GLV.ready||!(navWant()||GLV.warm)||TRG.on||(BRW.on&&!N.on))return;const m=GLV.map;GLV.mk.setLngLat([pos[1],pos[0]]);
  const head=S.navDir!=='north'&&brg!=null,td=S.navView==='3d';GLV.vel.firstChild.style.transform=`rotate(${(brg||0)-m.getBearing()}deg)`;
@@ -3041,9 +3075,10 @@ function jxSvg(r,m,photo){const G=jxGeom(r,m),W=640,H=300;const cam=photo?{W,bac
  if(!photo){g+=`<defs><linearGradient id="jsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc6e8"/><stop offset="1" stop-color="#e6f0f5"/></linearGradient><linearGradient id="jgnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c3a1"/><stop offset="1" stop-color="#8fa274"/></linearGradient></defs>
   <rect width="${W}" height="${cam.hz+2}" fill="url(#jsky)"/><rect y="${cam.hz}" width="${W}" height="${H-cam.hz}" fill="url(#jgnd)"/>`;
   for(let i=0;i<9;i++){const bx=i*78+((m.idx*37)%40),bh=10+((i*53+m.idx)%22);g+=`<rect x="${bx}" y="${cam.hz-bh}" width="${50+(i%3)*12}" height="${bh}" fill="#b8c4cf" opacity=".7"/>`}
-  const ways=(m.jx||[]).map(w=>({w,L:w.g.map(([la,lo])=>G.loc(la,lo)),wd:(+w.t.lanes>0?Math.min(+w.t.lanes,8)*3.2:RW[w.t.highway]||6)})).sort((a,b)=>a.wd-b.wd);
+  const RMv0=r._rmv,am0=r.cum[Math.min(m.idx,r.cum.length-1)],onW=w=>{if(RMv0&&w.id!=null)return !!RMv0.onNear(w.id,am0,160);let n=0;w.g.forEach(q=>{if(snap(r.pts,r.cum,q[0],q[1]).d<9)n++});return n>=2};
+  const ways=rtPieces(m.jx||[],r,am0,onW).map(({w,on})=>({w,on,L:w.g.map(([la,lo])=>G.loc(la,lo)),wd:(+w.t.lanes>0?Math.min(+w.t.lanes,8)*3.2:RW[w.t.highway]||6)})).sort((a,b)=>(a.on?1:0)-(b.on?1:0)||a.wd-b.wd);
   /* 先畫全部路緣、再畫全部路面:交會處接在一起,不會被別條路的邊線切開 */
-  /* 路線經過的道路清楚顯示,其他道路淡化 */{const RMv=r._rmv,am=r.cum[Math.min(m.idx,r.cum.length-1)];ways.forEach(o=>{if(RMv&&o.w.id!=null){o.on=RMv.onNear(o.w.id,am,160);return}let n=0;o.w.g.forEach(q=>{if(snap(r.pts,r.cum,q[0],q[1]).d<9)n++});o.on=n>=2})}const op=o=>o.on?'':' opacity=".4"';
+  /* 路線經過的道路清楚顯示,其他道路(包含同一條路沒走的那一截)淡化 */const op=o=>o.on?'':' opacity=".4"';
   ways.forEach(o=>clipF(o.L,fmin,fmax).forEach(seg=>{const A=offsetLine(seg,o.wd/2+.45),B=offsetLine(seg,-o.wd/2-.45);g+=`<polygon points="${pp(A.concat(B.reverse()))}" fill="#e9e9e9" stroke="#e9e9e9" stroke-width="1" stroke-linejoin="round"${op(o)}/>`}));
   ways.forEach(o=>clipF(o.L,fmin,fmax).forEach(seg=>{const A=offsetLine(seg,o.wd/2),B=offsetLine(seg,-o.wd/2);g+=`<polygon points="${pp(A.concat(B.reverse()))}" fill="#62666d" stroke="#62666d" stroke-width=".6" stroke-linejoin="round"${op(o)}/>`}));
   ways.forEach(o=>clipF(o.L,fmin,fmax).forEach(seg=>{const n=+o.w.t.lanes||((RW[o.w.t.highway]||6)>=11?4:2);for(let k=1;k<n;k++){const off=-o.wd/2+o.wd*k/n;const ow=o.w.t.oneway==='yes';
@@ -3641,6 +3676,8 @@ async function spLoad(r){if(!r)return;r.sps=[];const MD=r.mode||mode;if(S.spOn==
    if(lc(a,b,r.pts[k],r.pts[k+1])){const p1=r.pts[k],p2=r.pts[k+1],d1=[p2[0]-p1[0],p2[1]-p1[1]],d2=[b[0]-a[0],b[1]-a[1]],den=d1[0]*d2[1]-d1[1]*d2[0]||1e-12,tt=((a[0]-p1[0])*d2[1]-(a[1]-p1[1])*d2[0])/den;return r.cum[k]+(r.cum[k+1]-r.cum[k])*Math.max(0,Math.min(1,tt))}}return null};
  const lc=(a,b,c,d)=>{const o=(p,q,r2)=>(q[1]-p[1])*(r2[0]-q[0])-(q[0]-p[0])*(r2[1]-q[1]);const o1=o(a,b,c),o2=o(a,b,d),o3=o(c,d,a),o4=o(c,d,b);return o1*o2<0&&o3*o4<0};
  const RL=W.filter(w=>w.t.railway&&!w.t.highway);
+ /* v2.5.2 這個點是不是你走的道路上的節點(兩條路真的接在一起,不是上下交錯) */
+ const RIDEK=new Set();W.forEach(x=>{if(x.ride&&x.t.highway)x.g.forEach(q=>RIDEK.add(q[0].toFixed(6)+','+q[1].toFixed(6)))});const spOnRide=q=>!!q&&RIDEK.has(q[0].toFixed(6)+','+q[1].toFixed(6));const spConn=w=>spOnRide(w.g[0])||spOnRide(w.g[w.g.length-1]);
  /* 路線在某處的層級:走在哪一層的橋/地下道上(多座高架交錯時,比較誰在上面) */
  const rLay=al=>{let L0=null;W.forEach(x=>{if(!x.t.highway||!x.ride||!x.on.length)return;const a=Math.min(...x.on.map(o=>o.along)),b=Math.max(...x.on.map(o=>o.along));if(al<a-25||al>b+25)return;const l=spLay(x.t);if(L0==null||Math.abs(l)>Math.abs(L0))L0=l});return L0==null?0:L0};
  /* 真的高架/陸橋:橋要有一定長度(小水溝的涵洞橋不算),而且在交叉點附近沒有和路線接在一起(接在一起代表是平面路口) */
@@ -3655,7 +3692,7 @@ async function spLoad(r){if(!r)return;r.sps=[];const MD=r.mode||mode;if(S.spOn==
  W.filter(w=>w.t.highway).forEach(w=>{const t=w.t,hw=t.highway||'';if(/^(footway|pedestrian|steps|path|cycleway)$/.test(hw)&&!spUp(t)&&!(MD==='walk'&&spDown(t)))return;
   /* ① 地下道 */
   if(spDown(t)&&!/track/.test(hw)){if(w.ride){const a=Math.min(...w.on.map(x=>x.along));add({type:'under',along:a,end:Math.max(...w.on.map(x=>x.along)),w,forb:spForb(t,MD)})}
-   else if(w.near.length>=2&&Math.max(...w.near.map(x=>x.along))-Math.min(...w.near.map(x=>x.along))>40)add({type:'underSide',along:Math.min(...w.near.map(x=>x.along)),w,forb:spForb(t,MD)})}
+   else if(w.near.length>=2&&Math.max(...w.near.map(x=>x.along))-Math.min(...w.near.map(x=>x.along))>40)add({type:'underSide',along:Math.min(...w.near.map(x=>x.along)),w,forb:spForb(t,MD),conn:spConn(w)})}
   /* ② 從高速公路/快速道路下方穿越 */
   const FOOT=/^(footway|pedestrian|steps|path|cycleway)$/.test(hw);
   /* 人行天橋 */
@@ -3667,7 +3704,7 @@ async function spLoad(r){if(!r)return;r.sps=[];const MD=r.mode||mode;if(S.spOn==
   if(/^(motorway|trunk)/.test(hw)&&spUp(t)&&!w.ride){for(let i=0;i<w.g.length-1;i++){const al=xAlong(w.g[i],w.g[i+1]);if(al!=null){if(realOver(w,al)&&spLay(t)>rLay(al))add({type:'cross',along:al,w});break}}}
   w.rail=RL.some(rw=>spUp(rw.t)&&rw.g.some(q=>w.g.some(z=>dist(q[0],q[1],z[0],z[1])<25)));
   /* ③ 禁止駛入的入口/道路就在路線旁 */
-  if(!t.svx&&spForb(t,MD)&&!w.ride&&w.near.length&&['scooter','heavy','bike','car','truck','trailer'].includes(MD)){/* 真的入口:禁行道路的節點接在路線上(只是在旁邊平行的高架/高速公路不算) */const cl=w.ss.filter((x,i)=>x.d<(RM?4:22)&&(!RM||i===0||i===w.ss.length-1||!(spUp(w.t)||spDown(w.t))));if(cl.length)add({type:'ramp',along:Math.min(...cl.map(x=>x.along)),w})}});
+  if(!t.svx&&spForb(t,MD)&&!w.ride&&w.near.length&&['scooter','heavy','bike','car','truck','trailer'].includes(MD)){/* 真的入口:禁行道路的節點接在路線上(只是在旁邊平行的高架/高速公路不算) */const cl=w.ss.filter((x,i)=>x.d<(RM?4:22)&&(!RM||i===0||i===w.ss.length-1||!(spUp(w.t)||spDown(w.t)))&&(!RM||spOnRide(w.g[i])));if(cl.length)add({type:'ramp',along:Math.min(...cl.map(x=>x.along)),w})}});
  /* 高速公路旁的平面小路(機車、腳踏車):路線和國道平行很長一段 */
  if(['scooter','bike','heavy'].includes(MD))W.filter(w=>/^motorway$/.test(w.t.highway)&&!w.ride&&w.near.length>=3).forEach(w=>{const al=w.near.map(x=>x.along),sp=Math.max(...al)-Math.min(...al);if(sp>150)add({type:'side',along:Math.min(...al),end:Math.max(...al),w})});
  /* ④ 複雜路口 */
@@ -3690,8 +3727,8 @@ function spText(o){const MD=o.md||mode,fb=spForbTxt(MD,o.par&&o.par.fb?o.par.w.t
  if(o.type==='under'){const fo=/^(footway|pedestrian|path|steps|cycleway|corridor)$/.test(o.w.t.highway||''),kind=fo?'人行地下道':o.moto?'機車地下道':'地下道',P0=o.par;o.title=`⬇ 前方進入${kind}${nm?':'+nm:''}`;o.tip='請沿藍色箭頭進入地下道';o.say=`前方${kind}${nm?','+nm:''},請沿路線駛入`;o.show=300;
   /* 汽機車分開的地下道:你走哪一邊、旁邊紅色那條為什麼不能走 */if(P0&&P0.fb&&!fo){const you=P0.side==='右'?'左':'右',mine=o.moto?'機車專用地下道':P0.moto?'汽車地下道':'地下道';o.title=`⬇ 前方${kind}${nm?':'+nm:''} · 走${you}側`;o.tip=`請走${you}側${mine},${P0.side}側紅色${P0.moto?'機車道':'車道'}${fb}`;o.say=`前方${kind}${nm?','+nm:''},請走${you}側${mine}`}}
  else if(o.type==='elevRide'&&o.par&&o.par.fb){const P0=o.par,you=P0.side==='右'?'左':'右';o.title=`⬆ 前方上橋${nm?' · '+nm:''} · 走${you}側${o.moto?'機車道':''}`;o.tip=`請走${you}側${o.moto?'機車專用道':'車道'},${P0.side}側紅色${P0.moto?'機車道':'車道'}${fb}`;o.say=`前方上橋,請走${you}側${o.moto?'機車專用道':''}`;o.show=300}
- else if(o.type==='underSide'){o.title=o.forb?`⛔ 地下道${fb} · 請走旁邊平面道路`:`⬇ 旁邊有地下道 · 不要駛入`;o.tip=o.forb?`紅色地下道${fb},請沿藍色箭頭走平面道路`:'這次路線走平面道路,請沿藍色箭頭';o.say=o.forb?`前方地下道${fb},請走旁邊平面道路`:'前方有地下道,請勿駛入,保持在平面道路';o.show=300}
- else if(o.type==='cross'){const kind=o.minor?(/陸橋/.test(nm)?'陸橋':'高架道路'):/國道|高速|Freeway/.test(nm)||o.w.t.highway==='motorway'?'高速公路':'快速道路';o.title=`↧ 從${kind}下方穿越${nm?' · '+nm:''}`;o.tip=isM?'沿藍色箭頭從橋下穿過,不要騎上高架道路':'沿藍色箭頭從橋下穿過';o.say=`前方從${kind}下方穿越${isM&&!o.minor?',請勿騎上高架道路':''}`;o.show=250}
+ else if(o.type==='underSide'){o.title=o.forb?`⛔ 地下道${fb} · 請走旁邊平面道路`:`⬇ 旁邊有地下道 · 不要駛入`;o.tip=o.forb?`紅色地下道${fb},請沿藍色箭頭走平面道路`:'這次路線走平面道路,請沿藍色箭頭';o.say=!o.conn?'':o.forb?`前方地下道${fb},請走旁邊平面道路`:'前方有地下道,請勿駛入,保持在平面道路';/* v2.5.2 地下道入口沒有接在你的路上(進不去)就不用語音提醒 */o.show=300}
+ else if(o.type==='cross'){const kind=o.minor?(/陸橋/.test(nm)?'陸橋':'高架道路'):/國道|高速|Freeway/.test(nm)||o.w.t.highway==='motorway'?'高速公路':'快速道路';o.title=`↧ 從${kind}下方穿越${nm?' · '+nm:''}`;o.tip='沿藍色箭頭從橋下穿過';/* v2.5.2 從下方穿越時根本上不去,不再說「請勿騎上」;小陸橋也不用語音 */o.say=o.minor?'':`前方從${kind}下方穿越`;o.show=250}
  else if(o.type==='ramp'){const und=spDown(o.w.t)||(o.w.rail);o.title=`⛔ ${/link/.test(o.w.t.highway||'')?'匝道入口':und?'地下道':'道路'}${fb}${nm?' · '+nm:''}`;o.tip=`紅色道路${fb},請沿藍色箭頭行駛`;o.say=`注意,前方${/^motorway/.test(o.w.t.highway||'')?'國道':/^trunk/.test(o.w.t.highway||'')?'快速道路':''}入口${fb},請沿路線行駛,不要駛入`;o.show=300}
  else if(o.type==='foot'){o.title=`🚶 前方人行天橋${nm?' · '+nm:''}`;o.tip='天橋下方通過,注意行人與號誌';o.say='前方有人行天橋';o.show=200}
  else if(o.type==='footRide'){o.title=`⬆ 走人行天橋${nm?' · '+nm:''}`;o.tip='沿藍色箭頭上天橋過馬路';o.say='前方請走人行天橋過馬路';o.show=200}
@@ -3699,7 +3736,7 @@ function spText(o){const MD=o.md||mode,fb=spForbTxt(MD,o.par&&o.par.fb?o.par.w.t
  else if(o.type==='railUnder'){const rn=o.road&&o.road.t.name||'';o.title=o.forb?`⛔ 鐵路地下道 · ${o.fbName||'旁邊車道'}${fb}`:`⬇ 從鐵路下方穿越(地下道)${rn?' · '+rn:''}`;o.tip=o.forb?`紅色${o.fbName||'車道'}${fb},請沿藍色箭頭行駛`:'沿藍色箭頭穿越鐵路下方';o.say=o.forb?`前方鐵路地下道,${o.fbName||'旁邊車道'}${fb},請沿畫面藍色箭頭行駛`:`前方從鐵路下方穿越${rn?','+rn:''},請沿畫面藍色箭頭行駛`;o.show=300}
  else if(o.type==='railOver'){const rn=o.road&&o.road.t.name||'';o.title=o.forb?`⛔ 陸橋 · ${o.fbName||'旁邊車道'}${fb}`:`⬆ 上陸橋跨越鐵路${rn?' · '+rn:''}`;o.tip=o.forb?`紅色${o.fbName||'車道'}${fb},請沿藍色箭頭行駛`:'沿藍色箭頭上陸橋';o.say=o.forb?`前方陸橋,${o.fbName||'旁邊車道'}${fb},請沿畫面藍色箭頭行駛`:`前方上陸橋跨越鐵路${rn?','+rn:''},請沿畫面藍色箭頭行駛`;o.show=300}
  else if(o.type==='level'){const rn=o.road&&o.road.t.name||'';o.title=`🚂 前方平交道${rn?' · '+rn:''}`;o.tip='停、看、聽:柵欄放下或警示燈閃時請停車,不要停在軌道上';o.say='前方平交道,請停看聽,確認沒有火車再通過';o.show=250}
- else if(o.type==='side'){o.title='🛵 沿高速公路旁平面道路';o.tip='旁邊高架是國道,請走地面道路';o.say='前方路段沿著高速公路旁的平面道路,請勿駛上國道';o.show=200}
+ else if(o.type==='side'){o.title='🛵 沿高速公路旁平面道路';o.tip='旁邊高架是國道,沿地面道路行駛';o.say='';/* v2.5.2 旁邊的國道沒有入口接在路線上,騎不上去,不用語音 */o.show=200}
  else if(o.m&&o.m.type===26){const mot=['scooter','bike'].includes(MD);o.title='⚠ 圓環';o.tip=MD==='walk'?'沿圓環外側人行道走,依箭頭方向離開':mot?'機車走圓環最外側車道繞行,看到「駛出」標示從外側直接駛出':'汽車走內側車道繞行,到出口前打方向燈切到外側車道再駛出';o.say=mot?'前方圓環,機車請走外側車道,依畫面箭頭駛出':'前方圓環,請走內側車道繞行,出口前切到外側車道駛出';o.show=250}
  else{o.title=o.m.type===26?'⚠ 圓環':o.close?'⚠ 連續轉彎':`⚠ 複雜路口(${o.arms} 條道路交會)`;o.tip='請依藍色箭頭行駛';o.say=o.close?'前方連續轉彎,請依畫面箭頭':'前方是複雜路口,請依畫面箭頭';o.show=200}}
 function spShow(r,el,m,d){const L0=r.sps;if(!L0||!L0.length)return false;const al=N.along;
@@ -3769,7 +3806,7 @@ function spSvg(r,sp){const MD=sp.md||r.mode||mode;const W=640,H=300,at=sp.along;
   <rect width="${W}" height="${cam.hz+2}" fill="url(#ssky)"/><rect y="${cam.hz}" width="${W}" height="${H-cam.hz}" fill="url(#sgnd)"/>`;
  /* 遠方建築剪影 */
  for(let k=0;k<11;k++){const bx=k*62+((Math.round(at)*7+k*29)%30)-20,bh=8+((k*37+Math.round(at))%18);g+=`<rect x="${bx}" y="${cam.hz-bh}" width="${44+(k%3)*10}" height="${bh}" fill="#aab6c2" opacity=".75"/>`}
- const ways=(sp.ctx||[]).map(w=>({w,L:w.g.map(([la,lo])=>loc(la,lo)),rl:!!(w.t.railway&&!w.t.highway),wd:w.t.railway&&!w.t.highway?5.5:/^(footway|pedestrian|steps|path|cycleway)$/.test(w.t.highway||'')?3.2:(+w.t.lanes>0?Math.min(+w.t.lanes,8)*3.3:RW[w.t.highway]||6),up:spUp(w.t),dn:spDown(w.t),h:spUp(w.t)?UP*(1+(Math.min(spLay(w.t),3)-1)*.75):0,fb:!w.t.railway&&spForb(w.t,MD),ow:w.t.oneway==='yes'}));
+ const ways=rtPieces(sp.ctx||[],r,at,w=>!!(w.ride&&w.t.highway)).map(({w:w0,on})=>w0.t.highway&&w0.ride&&!on?Object.assign({},w0,{ride:false}):w0).map(w=>({w,L:w.g.map(([la,lo])=>loc(la,lo)),rl:!!(w.t.railway&&!w.t.highway),wd:w.t.railway&&!w.t.highway?5.5:/^(footway|pedestrian|steps|path|cycleway)$/.test(w.t.highway||'')?3.2:(+w.t.lanes>0?Math.min(+w.t.lanes,8)*3.3:RW[w.t.highway]||6),up:spUp(w.t),dn:spDown(w.t),h:spUp(w.t)?UP*(1+(Math.min(spLay(w.t),3)-1)*.75):0,fb:!w.t.railway&&spForb(w.t,MD),ow:w.t.oneway==='yes'}));
  const dnW=ways.filter(o=>o.dn&&!o.rl),gW=ways.filter(o=>!o.dn&&!o.up),uW=ways.filter(o=>o.up);
  /* v2.0 並排的分隔車道(汽車地下道 + 機車地下道、機車專用道、慢車道):圖資中心線常只差 2~5 公尺,照一般路寬畫會疊成一條。
     機車專用道畫成 1 個車道寬;和你走的路(或已畫好的路)重疊的其他並排道路往外推開,清楚看出你在哪一條。 */
@@ -3939,6 +3976,15 @@ function spSvg(r,sp){const MD=sp.md||r.mode||mode;const W=640,H=300,at=sp.along;
   let ly=s3[1]+4;for(let tr=0;tr<3&&LB.some(b=>Math.abs(b[0]-s3[0])<(b[2]+50)&&Math.abs(b[1]-ly)<18);tr++)ly+=18;LB.push([s3[0],ly,50]);const on=o.w.ride;
   g+=`<g transform="translate(${s3[0].toFixed(0)},${ly.toFixed(0)})"><rect x="-46" y="-13" width="92" height="22" rx="11" fill="${on?'#2e8b57':'rgba(90,90,90,.75)'}" stroke="#fff" stroke-width="2"/><text y="3" text-anchor="middle" font-size="12.5" font-weight="900" fill="#fff">🛵 機車專用道</text></g>`})}
  return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice">${g}</svg><div class="spT ${sp.type==='ramp'||sp.forb?'bad':''}">${esc(sp.title)}</div><div class="spTip">${esc(sp.tip)}</div>`}
+/* v2.5.2 把道路切成「路線經過的段」和「沒經過的段」:圖資裡一條路常常橫跨路口兩側,
+   以前整條路都當成你走的路,路口另一側沒走的那一截也畫成深色(像是路線多出一塊) */
+function rtPieces(ws,r,at,isOn){const i0=Math.max(0,r.cum.findIndex(c=>c>=at-600)-1),i1=(r.cum.findIndex(c=>c>at+600)+1)||r.pts.length,R=r.pts.slice(i0,i1);
+ if(R.length<2)return ws.map(w=>({w,on:isOn(w)}));const c0=R[0],kx=Math.cos(c0[0]*R2)*111320,ky=110540,RL=R.map(q=>[(q[1]-c0[1])*kx,(q[0]-c0[0])*ky]);
+ const dR=q=>{const x=(q[1]-c0[1])*kx,y=(q[0]-c0[0])*ky;let b=1e9;for(let i=0;i<RL.length-1;i++){const d=segDist([x,y],RL[i],RL[i+1]);if(d<b){b=d;if(b<.5)break}}return b};
+ const out=[];ws.forEach(w=>{const g=w.g,on0=isOn(w);if(!on0||!g||g.length<2){out.push({w,on:on0});return}
+  const f=[];for(let i=0;i<g.length-1;i++){const a=g[i],b=g[i+1],L=dist(a[0],a[1],b[0],b[1]),n=Math.max(1,Math.ceil(L/10));let ok=true;/* 兩端點也要在路線上:路口兩條分隔車道中間那一小截不會被算成你走的路 */for(let k=0;k<=n&&ok;k++){const t=k/n;if(dR([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])>7)ok=false}f.push(ok)}
+  if(f.every(x=>x)){out.push({w,on:true});return}if(!f.some(x=>x)){out.push({w,on:false});return}
+  let st=0;for(let i=1;i<=f.length;i++){if(i===f.length||f[i]!==f[st]){out.push({w:Object.assign({},w,{g:g.slice(st,i+1),_part:1}),on:f[st]});st=i}}});return out}
 /* 點到線段距離(平面座標) */
 function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1e-9,t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2));return Math.hypot(p[0]-a[0]-dx*t,p[1]-a[1]-dy*t)}
 /* 帶高度的線段裁切 */
@@ -6368,6 +6414,9 @@ async function railFixRec(r){if(!r||r.railFix>=2||!r.plan||!['train','hsr','mrt'
 const NFV={lay:null,gl:[],key:'',glm:null};
 /* 導航頁只做導航:點一下或長按旗子 → 要不要導航到這裡(刪除、編輯收藏請到「地圖」頁) */
 async function navFavAsk(id){const f=DB.fav[id];if(!f)return;const c=catOf(f.cat);
+ if(N.on&&N.route){const pt={name:f.name||f.addr,lat:f.lat,lon:f.lon,addr:f.addr||''};const x=await dlg(`<h3>${c.e} ${esc(pt.name||'收藏地點')}</h3>${f.addr?`<p class="sub">${esc(f.addr)}</p>`:''}<p class="sub">導航中,要怎麼加入這個地點?</p>
+  <div class="acts" style="justify-content:flex-end;flex-wrap:wrap"><button class="btn" data-x="0">取消</button><button class="btn" data-x="stop">📍 加為停靠點</button><button class="btn pri" data-x="dest">🏁 改成終點</button></div>`);
+  if(x)navEditQuick(pt,x);return}
  const r=await dlg(`<h3>${c.e} ${esc(f.name||f.addr||'收藏地點')}</h3>${f.addr?`<p class="sub">${esc(f.addr)}</p>`:''}<p class="sub">要導航到這裡嗎?</p>
   <div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">取消</button><button class="btn pri" data-x="go">🧭 導航到這裡</button></div>`);
  if(r!=='go')return;const pt={name:f.name||f.addr,lat:f.lat,lon:f.lon,addr:f.addr||''};P.pts=[{cur:1,name:'目前位置'},pt];try{addRecent(pt)}catch(e){}renderWps();autoPlan()}
@@ -6390,7 +6439,7 @@ setInterval(()=>navFavDraw(),1500);
    · 小改版:只更新 app/index.html → 手機下載新網頁存起來,下次開啟(或立即)套用,不用重裝
    · 大改版(要新的原生功能):minApk 提高 → 提示下載新的 APK
    · 安裝檔:每個版本一個 Release(app-v版本),可以選最新或舊版本下載到手機 */
-const APP_VER='2.5.1';
+const APP_VER='2.5.2';
 const UPD={repo:'IanLin1120/xingji-roaddata',raw:'https://raw.githubusercontent.com/IanLin1120/xingji-roaddata/main/app/',busy:0};
 function verGt(a,b){const x=String(a||0).split('.').map(Number),y=String(b||0).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
 function apkInfo(){try{return IS_APP&&NB.appInfo?JSON.parse(NB.appInfo()):null}catch(e){return null}}
