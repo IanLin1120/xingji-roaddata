@@ -1161,6 +1161,18 @@ body.navigating #fabPk,body.routing #fabPk{display:none}
 #pkView{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px}#pkView.on{display:flex}
 #pkView img{max-width:100%;max-height:82vh;object-fit:contain}#pkView .btn{color:#fff;border-radius:10px}
 [data-theme=dark] .pkIn{background:rgba(0,0,0,.25)}[data-theme=dark] .pkTile{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03))}[data-theme=dark] .pkWait{background:rgba(30,25,20,.7)}
+
+/* v2.5.4 停車地圖:3D 地圖、滿版、定位 */
+.pkMapBox .maplibregl-canvas{outline:none}[data-theme=dark] #pkMap canvas{filter:brightness(.75) contrast(1.08) saturate(.85)}
+.pkPinW{cursor:pointer;padding:0 0 8px}
+.pkMapBtns{position:absolute;right:10px;top:10px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.pkMb{width:42px;height:42px;border-radius:10px;border:1px solid var(--edge);background:var(--solid);color:var(--ink);font-size:20px;font-weight:800;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px var(--sh);padding:0;line-height:1}
+.pkMb:active{transform:scale(.94)}
+.pkMapBox.full{position:fixed;left:0;right:0;top:0;bottom:0;height:auto;min-height:0;margin:0;border-radius:0;z-index:50;border:0}
+.pkMapBox.full .pkMapBtns{top:calc(env(safe-area-inset-top) + 12px)}
+body.pkFull #pkDet{display:none}body.pkFull .pkFoot{display:none}
+.pkMe{width:18px;height:18px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,128,237,.25),0 2px 6px rgba(0,0,0,.35)}
+.pkQdot{width:14px;height:14px;border-radius:50%;background:#a2613a;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 </style>
 
 </head>
@@ -1349,6 +1361,7 @@ body.navigating #fabPk,body.routing #fabPk{display:none}
   <div class="card glass" id="updCard"><h3>📲 App 更新(GitHub)</h3>
     <p id="updInfo"></p>
     <div class="lab">開啟 App 時自動檢查更新<small class="sub">小改版(功能修正、介面調整)自動下載新版網頁,不用重裝 App;大改版才需要下載新的安裝檔(APK)</small><input type="checkbox" id="sUpdAuto"></div>
+    <div class="lab">有新版就自動下載並安裝<small class="sub">新版網頁下載好、App 閒置時(沒在導航)自動套用;有新的安裝檔會在背景下載好直接跳出安裝畫面,只要按「安裝」(Android 規定一定要你按一下,第一次要允許「安裝未知應用程式」)</small><input type="checkbox" id="sUpdInst"></div>
     <div class="acts"><button class="btn pri" id="bUpd">🔄 檢查更新</button><button class="btn" id="bApkList">⬇ 下載安裝檔(可選舊版本)</button><button class="btn" id="bUpdReset">↩ 還原為 APK 內建版本</button></div>
     <div id="apkDlBar"></div>
     <p class="sub">更新檔放在 GitHub:<a href="https://github.com/IanLin1120/xingji-roaddata/releases" target="_blank">IanLin1120/xingji-roaddata</a></p>
@@ -2761,9 +2774,50 @@ function pkPage(){let p=$('#pk');if(p)return p;p=document.createElement('div');p
  $('#pkView').onclick=e=>{if(e.target.tagName!=='IMG')$('#pkView').classList.remove('on')};return p}
 function pkOpen(mode,selId){const p=pkPage();PK.mode=mode;p.classList.add('on');document.body.classList.add('pkOn');$('#pkDet').classList.remove('on');
  if(mode==='list')pkRenderList(selId);else pkRenderRec()}
-function pkClose(){if($('#pkView').classList.contains('on')){$('#pkView').classList.remove('on');return}if($('#pkDet').classList.contains('on')&&PK.mode==='list'){pkDetClose();return}
- $('#pk').classList.remove('on');document.body.classList.remove('pkOn');if(PK.map){PK.map.remove();PK.map=null}PK.mk={};pkFab()}
-function pkMapInit(el,lat,lon,z){if(PK.map){PK.map.remove();PK.map=null}PK.mk={};const m=mkMap(el,{zoomControl:false,tapHold:false});setBase(m,'st');m.setView([lat,lon],z||17);PK.map=m;setTimeout(()=>{if(PK.map!==m)return;m.invalidateSize();if(!m._pkFit)m.setView([lat,lon],z||17)},80);return m}
+function pkClose(){if($('#pkView').classList.contains('on')){$('#pkView').classList.remove('on');return}{const fb=document.querySelector('.pkMapBox.full');if(fb){pkFull(fb);return}}if($('#pkDet').classList.contains('on')&&PK.mode==='list'){pkDetClose();return}
+ $('#pk').classList.remove('on');document.body.classList.remove('pkOn');if(PK.map){PK.map.remove();PK.map=null}PK.mk={};document.body.classList.remove('pkFull');pkFab()}
+/* v2.5.4 停車地圖:用導航的 3D 向量地圖(MapLibre);手機不支援或沒網路才退回一般地圖。
+   PK.map 是統一的介面:add/style/view/fit/circles/me/resize/remove */
+function pkMapInit(el,lat,lon,z){if(PK.map){PK.map.remove();PK.map=null}PK.mk={};const box=$('#'+el).closest('.pkMapBox');
+ if(box&&!box.querySelector('.pkMapBtns'))box.insertAdjacentHTML('beforeend',`<div class="pkMapBtns"><button class="pkMb" data-mb="full" title="滿版顯示">⛶</button><button class="pkMb" data-mb="loc" title="目前位置">◎</button></div>`);
+ if(box)box.querySelector('.pkMapBtns').onclick=e=>{const b=e.target.closest('[data-mb]');if(!b)return;vib(12);if(b.dataset.mb==='full')pkFull(box);else pkLocate()};
+ const A={kind:'',ready:false,q:[],marks:{},circ:[],me:null,
+  add(id,la,lo,o){const e=document.createElement('div');e.className='pkPinW';e.innerHTML=`<div class="pkPin${o.sel?' sel':''}${o.act?' act':''}">P</div>`;if(o.click)e.addEventListener('click',ev=>{ev.stopPropagation();o.click()});
+   if(A.kind==='gl')A.marks[id]=new maplibregl.Marker({element:e,anchor:'bottom'}).setLngLat([lo,la]).addTo(A.m);
+   else{const mk=L.marker([la,lo],{icon:L.divIcon({className:'',html:e.outerHTML,iconSize:[30,36],iconAnchor:[15,34]})}).addTo(A.m);if(o.click)mk.on('click',o.click);A.marks[id]=mk}},
+  style(id,o){const mk=A.marks[id];if(!mk)return;const el=A.kind==='gl'?mk.getElement():mk.getElement&&mk.getElement();const p=el&&el.querySelector('.pkPin');if(p){p.classList.toggle('sel',!!o.sel);p.classList.toggle('act',!!o.act)}if(el)el.style.zIndex=o.sel?5:'';},
+  view(la,lo,z,anim){if(A.kind==='gl')A.m.easeTo({center:[lo,la],zoom:z-1,duration:anim===false?0:500});else A.m.setView([la,lo],z,{animate:anim!==false})},
+  zoom(){return A.kind==='gl'?A.m.getZoom()+1:A.m.getZoom()},
+  fit(pts,maxZ){if(!pts.length)return;let s=90,n=-90,w=180,ea=-180;pts.forEach(p=>{s=Math.min(s,p[0]);n=Math.max(n,p[0]);w=Math.min(w,p[1]);ea=Math.max(ea,p[1])});
+   if(A.kind==='gl')A.m.fitBounds([[w,s],[ea,n]],{padding:46,maxZoom:(maxZ||16)-1,duration:0});else A.m.fitBounds([[s,w],[n,ea]],{padding:[30,30],maxZoom:maxZ||16})},
+  circles(list){A.circ=list;if(A.kind==='gl'){if(!A.ready)return;const fc={type:'FeatureCollection',features:list.map(c=>({type:'Feature',properties:{k:c.k},geometry:{type:'Polygon',coordinates:[pkRing(c.lat,c.lon,c.r)]}}))};A.m.getSource('pkc').setData(fc);
+    if(A.ctr){A.ctr.remove();A.ctr=null}const q=list.find(c=>c.k==='q');if(q){const e=document.createElement('div');e.className='pkQdot';A.ctr=new maplibregl.Marker({element:e}).setLngLat([q.lon,q.lat]).addTo(A.m)}}
+   else{(A.lc||[]).forEach(x=>A.m.removeLayer(x));A.lc=list.map(c=>L.circle([c.lat,c.lon],{radius:c.r,color:c.k==='q'?'#a2613a':'#2f6fd6',weight:c.k==='q'?1.5:1,dashArray:c.k==='q'?'5 5':null,fillOpacity:c.k==='q'?.05:.08}).addTo(A.m))}},
+  me(la,lo){if(A.kind==='gl'){if(!A.meM){const e=document.createElement('div');e.className='pkMe';A.meM=new maplibregl.Marker({element:e}).setLngLat([lo,la]).addTo(A.m)}else A.meM.setLngLat([lo,la])}
+   else{if(!A.meM)A.meM=L.circleMarker([la,lo],{radius:8,color:'#fff',weight:3,fillColor:'#2f80ed',fillOpacity:1}).addTo(A.m);else A.meM.setLatLng([la,lo])}},
+  resize(){try{A.kind==='gl'?A.m.resize():A.m.invalidateSize()}catch(e){}},
+  remove(){try{A.m&&A.m.remove()}catch(e){}A.m=null},
+  run(f){A.kind?f():A.q.push(f)}};
+ PK.map=A;const zz=z||17;
+ const leaflet=()=>{if(PK.map!==A)return;$('#'+el).innerHTML='';const m=mkMap(el,{zoomControl:false,tapHold:false});setBase(m,'st');m.setView([lat,lon],zz);A.m=m;A.kind='lf';A.ready=true;setTimeout(()=>{if(PK.map===A){m.invalidateSize();if(!A.fitted)m.setView([lat,lon],zz)}},80);A.q.splice(0).forEach(f=>f())};
+ (async()=>{if(!window.maplibregl)return leaflet();let st;try{st=await glStyle()}catch(e){return leaflet()}if(PK.map!==A)return;
+  let m;try{m=new maplibregl.Map({container:el,style:st,center:[lon,lat],zoom:zz-1,pitch:45,bearing:0,maxPitch:70,attributionControl:false,localIdeographFontFamily:'"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',fadeDuration:0})}catch(e){return leaflet()}
+  A.m=m;A.kind='gl';try{m.touchZoomRotate.enableRotation();m.touchPitch.enable()}catch(e){}
+  m.on('load',()=>{if(PK.map!==A)return;try{if(typeof glApplyBase==='function')glApplyBase(m)}catch(e){}try{m.setLight({anchor:'viewport',intensity:.22,color:'#ffffff',position:[1.2,200,35]})}catch(e){}
+   m.addSource('pkc',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+   m.addLayer({id:'pkcF',type:'fill',source:'pkc',paint:{'fill-color':['match',['get','k'],'q','#a2613a','#2f6fd6'],'fill-opacity':['match',['get','k'],'q',.07,.12]}});
+   m.addLayer({id:'pkcL',type:'line',source:'pkc',paint:{'line-color':['match',['get','k'],'q','#a2613a','#2f6fd6'],'line-width':1.6,'line-dasharray':['match',['get','k'],'q',['literal',[3,2]],['literal',[1,0]]]}});
+   A.ready=true;A.circles(A.circ)});
+  m.on('error',e=>{if(!A.ready&&e&&e.error&&/style/i.test(String(e.error.message||''))){A.remove();A.kind='';leaflet()}});
+  setTimeout(()=>A.resize(),80);A.q.splice(0).forEach(f=>f())})();
+ return A}
+function pkRing(la,lo,r){const out=[],kx=Math.cos(la*R2)*111320,ky=110540;for(let i=0;i<=48;i++){const t=i/48*2*Math.PI;out.push([lo+Math.cos(t)*r/kx,la+Math.sin(t)*r/ky])}return out}
+/* 滿版顯示:點一次地圖佔滿整個畫面,再點一次回原本大小 */
+function pkFull(box){const on=!box.classList.contains('full');box.classList.toggle('full',on);document.body.classList.toggle('pkFull',on);const b=box.querySelector('[data-mb="full"]');if(b){b.textContent=on?'✕':'⛶';b.title=on?'縮回原本大小':'滿版顯示'}
+ [60,320].forEach(t=>setTimeout(()=>PK.map&&PK.map.resize(),t))}
+/* 定位到目前位置 */
+async function pkLocate(){let g=GEO.last&&Date.now()-GEO.last.t<20000?GEO.last:null;if(!g){toast('定位中…',1200);try{g=await getPos()}catch(e){}}
+ if(!g||g.lat==null)return toast('抓不到目前位置,請確認已開啟定位');const A=PK.map;if(!A)return;A.run(()=>{A.me(g.lat,g.lon);A.fitted=1;A.view(g.lat,g.lon,Math.max(A.zoom(),17))})}
 /* ---------- 記錄停車 ---------- */
 async function pkRecord(){vib(20);const id=pkId(),r={id,t:Date.now(),lat:null,lon:null,acc:null,addr:'',name:'',note:'',ph:[],mode};
  PK.cur=id;pkDB()[id]=r;pkOpen('rec');$('#pkAddr').value='定位中…';
@@ -2784,7 +2838,7 @@ function pkRenderRec(){const r=pkDB()[PK.cur];if(!r)return;$('#pkTitle').textCon
   </div>
   <div class="pkCard glass"><div class="pkSecT">📷 停車照片<span class="sub">${r.ph.length?r.ph.length+' 張':'可以拍好幾張,留存車況'}</span></div><div class="pkPh" id="pkPh"></div></div>
   </div><div class="pkFoot glass"><button class="btn pkB" id="pkDel">🗑 不記了</button><button class="btn pri pkB" id="pkDone">✓ 完成</button></div>`;
- if(r.lat!=null){const m=pkMapInit('pkMap',r.lat,r.lon,18);L.marker([r.lat,r.lon],{icon:pkIcon(true,true)}).addTo(m);if(r.acc>15)L.circle([r.lat,r.lon],{radius:r.acc,color:'#2f6fd6',weight:1,fillOpacity:.08}).addTo(m)}
+ if(r.lat!=null){const A=pkMapInit('pkMap',r.lat,r.lon,18);A.run(()=>{A.add(r.id,r.lat,r.lon,{sel:true,act:true});if(r.acc>15)A.circles([{k:'acc',lat:r.lat,lon:r.lon,r:r.acc}])})}
  const ea=$('#pkAddr');ea.oninput=()=>{ea.dataset.ed=1};ea.onchange=()=>{r.addr=ea.value.trim();r.name='';pkSave()};$('#pkNote').onchange=e=>{r.note=e.target.value.trim();pkSave()};
  pkDrawPh(r,$('#pkPh'),true);
  $('#pkDone').onclick=()=>{r.addr=ea.value.trim()&&ea.value!=='定位中…'?(ea.dataset.ed?ea.value.trim():r.addr):r.addr;r.note=$('#pkNote').value.trim();pkSave();vib(20);pkClose();toast('已儲存停車紀錄 · 按「停車」可以導航回來',2600)};
@@ -2813,9 +2867,9 @@ function pkRemove(id){const r=pkDB()[id];if(!r)return;(r.ph||[]).forEach(pid=>{t
 function pkRenderList(selId){const L0=pkList();$('#pkTitle').textContent='停車記錄';$('#pkCnt').textContent=L0.length?L0.length+' 筆':'';PK.q=null;
  $('#pkBody').innerHTML=`<div class="pkScroll"><div class="pkSearch"><input id="pkQ" class="pkIn" placeholder="輸入地點,看附近有沒有停過車" enterkeyhint="search"><button class="btn pri pkSB" id="pkQB">🔍 搜尋</button></div>
   <div id="pkQR"></div><div class="pkMapBox pkMapL"><div id="pkMap"></div></div><div id="pkLs"></div></div>`;
- const c=L0[0]||GEO.last||{lat:24.69,lon:120.9};const m=pkMapInit('pkMap',c.lat,c.lon,L0.length?15:13);
- L0.forEach((r,i)=>{if(r.lat==null)return;const mk=L.marker([r.lat,r.lon],{icon:pkIcon(false,i===0&&pkActive()===r)}).addTo(m);mk.on('click',()=>pkSelect(r.id,true));PK.mk[r.id]=mk});
- if(L0.length>1){m._pkFit=1;const b=L.latLngBounds(L0.filter(r=>r.lat!=null).slice(0,40).map(r=>[r.lat,r.lon]));setTimeout(()=>{if(PK.map===m&&!PK.sel&&!PK.q)m.fitBounds(b.pad(.2),{maxZoom:16})},120)}
+ const c=L0[0]||GEO.last||{lat:24.69,lon:120.9};const A=pkMapInit('pkMap',c.lat,c.lon,L0.length?15:13);
+ A.run(()=>L0.forEach((r,i)=>{if(r.lat==null)return;A.add(r.id,r.lat,r.lon,{act:i===0&&pkActive()===r,click:()=>pkSelect(r.id,true)})}));
+ if(L0.length>1){A.fitted=1;const pts=L0.filter(r=>r.lat!=null).slice(0,40).map(r=>[r.lat,r.lon]);setTimeout(()=>A.run(()=>{if(PK.map===A&&!PK.sel&&!PK.q)A.fit(pts,16)}),150)}
  pkDrawCards(L0);$('#pkQB').onclick=pkSearch;$('#pkQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pkSearch()}};
  if(selId)setTimeout(()=>pkSelect(selId,true),250)}
 function pkCard(r,extra){const u=r.ph&&r.ph.length?pkImg(r.ph[0]):'';return `<div class="pkC glass" data-id="${r.id}"><div class="pkTh">${u?`<img src="${u}" alt="">`:'<b>P</b>'}${r.ph&&r.ph.length>1?`<em>${r.ph.length}</em>`:''}</div>
@@ -2825,7 +2879,7 @@ function pkDrawCards(L0,near){const box=$('#pkLs');if(!L0.length){box.innerHTML=
  else L0.forEach(r=>{const d=pkDay(r.t);if(d!==last){h+=`<div class="pkDayH">${d}</div>`;last=d}h+=pkCard(r)});
  box.innerHTML=h;box.onclick=e=>{const c=e.target.closest('.pkC');if(c)pkSelect(c.dataset.id,true)}}
 function pkSelect(id,open){const r=pkDB()[id];if(!r)return;PK.sel=id;$$('.pkC').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
- Object.entries(PK.mk).forEach(([k,mk])=>mk.setIcon(pkIcon(k===id,pkActive()&&pkActive().id===k)));if(PK.map&&r.lat!=null){PK.map._pkFit=1;PK.map.setView([r.lat,r.lon],Math.max(PK.map.getZoom(),17))}
+ const A=PK.map;if(A)A.run(()=>{Object.keys(A.marks).forEach(k=>A.style(k,{sel:k===id,act:pkActive()&&pkActive().id===k}));if(r.lat!=null){A.fitted=1;A.view(r.lat,r.lon,Math.max(A.zoom(),17))}});
  if(open)pkDet(id)}
 function pkDet(id){const r=pkDB()[id];if(!r)return;const d=$('#pkDet'),g=GEO.last;
  d.innerHTML=`<div class="pkDh"><div><b>${pkDay(r.t)} ${pkHM(r.t)}</b><div class="sub">${pkAgo(r.t)}${g&&r.lat!=null?' · 距離你 '+fmtM(dist(g.lat,g.lon,r.lat,r.lon)):''}</div></div><button class="btn pkX" id="pkDx">✕</button></div>
@@ -2850,8 +2904,8 @@ async function pkSearch(){const q=$('#pkQ').value.trim(),box=$('#pkQR');if(!q){p
  if(res.length)pkNear(res[0],box.querySelector('[data-i="0"]'));else pkDrawCards(txt)}
 function pkNear(o,btn){$$('.pkQc').forEach(b=>b.classList.toggle('on',b===btn));let R=500;let L0=pkList().filter(r=>r.lat!=null).map(r=>({r,d:dist(o.lat,o.lon,r.lat,r.lon)})).filter(x=>x.d<=R);
  if(!L0.length){R=1500;L0=pkList().filter(r=>r.lat!=null).map(r=>({r,d:dist(o.lat,o.lon,r.lat,r.lon)})).filter(x=>x.d<=R)}L0.sort((a,b)=>a.d-b.d);
- if(PK.q)PK.map.removeLayer(PK.q);PK.q=L.layerGroup([L.circle([o.lat,o.lon],{radius:R,color:'#a2613a',weight:1.5,dashArray:'5 5',fillOpacity:.05}),L.circleMarker([o.lat,o.lon],{radius:7,color:'#fff',weight:2,fillColor:'#a2613a',fillOpacity:1})]).addTo(PK.map);
- PK.map._pkFit=1;PK.map.fitBounds(L.latLng(o.lat,o.lon).toBounds(R*2.2));
+ PK.q=o;const A=PK.map;
+ A.run(()=>{A.circles([{k:'q',lat:o.lat,lon:o.lon,r:R}]);A.fitted=1;const d=R*1.1/110540,dx=R*1.1/(Math.cos(o.lat*R2)*111320);A.fit([[o.lat-d,o.lon-dx],[o.lat+d,o.lon+dx]],18)});
  const s=$('#pkQR .pkQS2');if(s)s.remove();$('#pkQR').insertAdjacentHTML('beforeend',`<div class="sub pkQS pkQS2">${L0.length?`「${esc(o.name||'')}」${R}公尺內停過 <b>${L0.length}</b> 次,最近一次 ${pkDay(Math.max(...L0.map(x=>x.r.t)))}`:`「${esc(o.name||'')}」附近 1.5 公里內沒有停過車`}</div>`);
  pkDrawCards(L0,true)}
 /* 導航到停車位置 */
@@ -6233,7 +6287,7 @@ function show(t){tab=t;const seq=++showSeq;$$('.view').forEach(v=>v.classList.to
 $$('#nav .btn').forEach(b=>{let x0=0,y0=0,dn=false;b.addEventListener('pointerdown',e=>{dn=true;x0=e.clientX;y0=e.clientY},{passive:true});
  b.addEventListener('pointerup',e=>{if(!dn)return;dn=false;if(Math.hypot(e.clientX-x0,e.clientY-y0)>18)return;b._t=Date.now();if(tab!==b.dataset.t||b.dataset.t)show(b.dataset.t)});
  b.addEventListener('pointercancel',()=>{dn=false});b.onclick=()=>{if(Date.now()-(b._t||0)<600)return;show(b.dataset.t)}});
-window.__nbBack=()=>{if($('#dlg').classList.contains('on')){$('#dlg').classList.remove('on');return true}if($('#sheet').classList.contains('on')){closeSheet();return true}
+window.__nbBack=()=>{if($('#dlg').classList.contains('on')){$('#dlg').classList.remove('on');return true}if($('#sheet').classList.contains('on')){closeSheet();return true}if($('#pk')&&$('#pk').classList.contains('on')){pkClose();return true}
  if(N.on||Transit.riding)return true;if(document.body.classList.contains('routing')){clearRoutes();return true}if(tab!=='nav'){show('nav');return true}return false};
 window.__nbResume=()=>{renderPerms&&tab==='set'&&renderPerms();if(IS_APP&&NB.takeShared){try{const s=NB.takeShared();if(s)importGmaps(s)}catch(e){}}};
 /* 金鑰另外備份一份,避免設定被覆蓋時遺失 */
@@ -6628,7 +6682,7 @@ setInterval(()=>navFavDraw(),1500);
    · 小改版:只更新 app/index.html → 手機下載新網頁存起來,下次開啟(或立即)套用,不用重裝
    · 大改版(要新的原生功能):minApk 提高 → 提示下載新的 APK
    · 安裝檔:每個版本一個 Release(app-v版本),可以選最新或舊版本下載到手機 */
-const APP_VER='2.5.3';
+const APP_VER='2.5.4';
 const UPD={repo:'IanLin1120/xingji-roaddata',raw:'https://raw.githubusercontent.com/IanLin1120/xingji-roaddata/main/app/',busy:0};
 function verGt(a,b){const x=String(a||0).split('.').map(Number),y=String(b||0).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
 function apkInfo(){try{return IS_APP&&NB.appInfo?JSON.parse(NB.appInfo()):null}catch(e){return null}}
@@ -6645,7 +6699,10 @@ async function updCheck(manual){if(UPD.busy)return;UPD.busy=1;try{
  if(manual)updInfoUI('檢查中…');let v;try{v=await updGetV()}catch(e){if(manual)updInfoUI(`<span class="no">✘ 連不上 GitHub(${esc(e.message||'網路')})</span>`);return}
  const ai=apkInfo()||{},code=+ai.code||0;updFp(v);
  /* 大改版:這支手機的 APK 太舊,新網頁用不了 → 下載新的安裝檔 */
+ /* v2.5.4 有比手機上新的安裝檔:自動在背景下載,下載完直接開安裝畫面 */
+ const apkNew=v.apk&&code&&code<+v.apk;if(apkNew&&S.updInst!==false&&!(manual&&v.minApk&&code<+v.minApk))updApkAuto(v,manual);
  if(v.minApk&&code<+v.minApk){updInfoUI(`有新的大版本 <b>v${esc(v.apkName)}</b>,需要安裝新的安裝檔`);
+  if(S.updInst!==false&&!manual)return;
   if(manual||kvGet('updAskApk')!==v.apk){kvSet('updAskApk',v.apk);const ok=await dlg(`<h3>📲 有新的大版本 v${esc(v.apkName)}</h3><p class="sub">這次更新包含 App 本身的新功能,需要下載新的安裝檔(APK)覆蓋安裝,資料都會保留。</p>${v.notes?`<p class="sub">${esc(v.notes)}</p>`:''}<div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">稍後</button><button class="btn pri" data-x="1">下載並安裝</button></div>`);
    if(ok)apkDownload(v.apkName,apkUrl(v.apkName))}return}
  const bad=kvGet('updBad');
@@ -6654,10 +6711,18 @@ async function updCheck(manual){if(UPD.busy)return;UPD.busy=1;try{
   updInfoUI(`下載新版網頁 v${esc(v.app)}…`);let r;try{r=await http(UPD.raw+'index.html?t='+Date.now(),{timeout:90000})}catch(e){r=null}
   const t=r&&r.status===200?r.text:'';if(t.length<500000||!t.includes(`const APP_VER='${v.app}'`)||!/<\/html>\s*$/.test(t)){updInfoUI('<span class="no">✘ 新版網頁下載不完整,稍後再試</span>');return}
   if(!NB.writeApp(t)){updInfoUI('<span class="no">✘ 存檔失敗</span>');return}kvSet('updW',{v:v.app,t:Date.now()});updInfoUI(`✔ 新版 v${esc(v.app)} 已下載`);
+  if(S.updInst!==false&&!manual){updApplyIdle(v.app);return}
   const now=await dlg(`<h3>✔ 新版 v${esc(v.app)} 已下載</h3>${v.notes?`<p class="sub">${esc(v.notes)}</p>`:''}<p class="sub">小改版,不用重新安裝 App。</p><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">下次開啟時套用</button><button class="btn pri" data-x="1">立即套用</button></div>`);
   if(now){if(N.on){toast('導航中,結束導航後重新開啟 App 就會套用',4000);return}try{flush()}catch(e){}NB.reloadApp()}return}
  if(manual)updInfoUI(verGt(v.app,APP_VER)?'這個版本之前載入失敗,已退回內建版本':'✔ 已是最新版本')
 }finally{UPD.busy=0}}
+/* 背景下載新的安裝檔(同一版一天最多自動下載一次;導航中先不下載) */
+function updApkAuto(v,manual){const k=kvGet('apkAuto')||{};if(!manual&&k.v===v.apk&&Date.now()-k.t<864e5)return;
+ if(N.on){setTimeout(()=>updApkAuto(v,manual),60000);return}kvSet('apkAuto',{v:v.apk,t:Date.now()});updInfoUI(`發現新的安裝檔 <b>v${esc(v.apkName)}</b>,背景下載中…`);
+ toast(`📲 發現新版安裝檔 v${v.apkName},背景下載中,下載好會跳出安裝畫面`,4500);apkDownload(v.apkName,apkUrl(v.apkName))}
+/* 新版網頁下載好:等 App 閒置(沒在導航、沒開對話框、沒在看路線或停車頁)就自動套用 */
+function updApplyIdle(ver){const busy=N.on||$('#dlg').classList.contains('on')||$('#sheet').classList.contains('on')||document.body.classList.contains('routing')||($('#pk')&&$('#pk').classList.contains('on'))||(typeof Transit!=='undefined'&&Transit.riding);
+ if(busy){UPD.idleT=setTimeout(()=>updApplyIdle(ver),30000);return}toast(`✔ 已下載新版 v${ver},自動更新中…`,2500);setTimeout(()=>{if(N.on){updApplyIdle(ver);return}try{flush()}catch(e){}NB.reloadApp()},2200)}
 const apkFile=n=>`xingji-navi_v${n}.apk`,apkUrl=n=>`https://github.com/${UPD.repo}/releases/download/app-v${n}/${apkFile(n)}`;
 /* 下載安裝檔:手機下載到「下載」資料夾,完成後直接開安裝畫面 */
 function apkDownload(name,url){if(!IS_APP||!NB.dlApk){window.open(url,'_blank');return}const ai=apkInfo()||{};
@@ -6673,7 +6738,7 @@ async function apkList(){openSheet('<h3>⬇ 下載安裝檔</h3><p class="sub">�
   (L.length?L.map((x,i)=>`<div class="card glass" style="margin:8px 0;padding:10px 12px"><b>v${esc(x.v)}</b>${i===0?' <span class="ok">最新</span>':''}${x.v===cur?' <span class="sub">(目前版本)</span>':''}<br><span class="sub">${fmtD(x.t)} · ${(x.size/1048576).toFixed(1)} MB</span>${x.notes?`<p class="sub" style="white-space:pre-wrap;margin:4px 0">${esc(x.notes.slice(0,300))}</p>`:''}<div class="acts"><button class="btn sm ${i===0?'pri':''}" data-apk="${i}">⬇ 下載 v${esc(x.v)}</button></div></div>`).join(''):'<p class="sub">GitHub 上還沒有安裝檔</p>')+
   `<p class="sub">⚠ 安裝比目前「舊」的版本時,Android 會顯示「應用程式未安裝」:要先解除安裝目前的 App 才能裝舊版(解除安裝會清掉資料,請先到「資料備份」匯出備份)。</p>`;
  $$('#shB [data-apk]').forEach(b=>b.onclick=async()=>{const x=L[+b.dataset.apk];if(cur&&verGt(cur,x.v)&&!(await askDel(`下載舊版 v${esc(x.v)}?`,'比目前安裝的版本舊:要先解除安裝目前的 App(先匯出備份),才能安裝舊版。','下載')))return;closeSheet();apkDownload(x.v,x.url);toast('開始下載 v'+x.v,2500)})}
-(function updInit(){const a=$('#sUpdAuto');if(a)a.onchange=()=>{S.updAuto=a.checked;saveS()};const b=$('#bUpd');if(b)b.onclick=()=>updCheck(true);const l=$('#bApkList');if(l)l.onclick=apkList;
+(function updInit(){const a=$('#sUpdAuto');if(a)a.onchange=()=>{S.updAuto=a.checked;saveS()};const ia=$('#sUpdInst');if(ia){ia.checked=S.updInst!==false;ia.onchange=()=>{S.updInst=ia.checked;saveS()}}const b=$('#bUpd');if(b)b.onclick=()=>updCheck(true);const l=$('#bApkList');if(l)l.onclick=apkList;
  const r=$('#bUpdReset');if(r)r.onclick=async()=>{if(!(await askDel('還原為 APK 內建版本?','刪除線上下載的新版網頁,改用安裝檔裡的版本。','還原')))return;try{NB.resetApp();kvSet('updW',null);try{flush()}catch(e){}NB.reloadApp()}catch(e){}};
  const ai=apkInfo();if(IS_APP&&NB.ready)try{NB.ready()}catch(e){}
  /* 新版網頁打不開而被退回:記下來,自動檢查時不再下載這一版 */if(ai&&ai.safe){const W=kvGet('updW');if(W&&W.v){kvSet('updBad',W.v);kvSet('updW',null)}setTimeout(()=>toast('新版網頁載入失敗,已改用 App 內建版本',5000),2500)}
