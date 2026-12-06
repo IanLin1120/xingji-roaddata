@@ -1104,6 +1104,63 @@ body.navigating #fabLoc{display:grid!important}
 #favCmp{bottom:calc(var(--nav) + 130px);display:none;font-size:15px;color:#e53935}#favCmp.on{display:grid}#favCmp i{font-style:normal;display:inline-block;transition:transform .2s}
 
 .nsRow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--edge)}.nsRow .nsI{font-size:20px}.nsRow .nsN{flex:1;min-width:0;font-size:14px}.nsRow .nsN .sub{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nsRes{max-height:38vh;overflow:auto}
+
+/* ===== v2.5.3 臨時停車 ===== */
+#fabPk{position:absolute;z-index:35;left:12px;bottom:calc(var(--nav) + 22px);width:58px;height:58px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;cursor:pointer;font:inherit;color:var(--ink);border:1px solid var(--edge)}
+#fabPk i{font-style:normal;font-size:22px;line-height:1}#fabPk span{font-size:11px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+#fabPk.act{border:2px solid #2f6fd6}#fabPk.act span{color:#2f6fd6}#fabPk.act::after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#2f6fd6;box-shadow:0 0 0 2px #fff}
+body.navigating #fabPk,body.routing #fabPk{display:none}
+.pkT{margin-bottom:10px}
+.pkG2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.pkB{justify-content:center;border-radius:10px;padding:11px 6px;font-weight:700;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pkDang{color:var(--warn)}
+.pkBig{margin:4px 0 12px}
+.pkTile{font:inherit;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 8px;min-height:118px;border-radius:12px;border:1px solid var(--edge);background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.15));box-shadow:0 4px 14px var(--sh);text-align:center}
+.pkTile:active{transform:scale(.97)}.pkTile i{font-style:normal;font-size:30px;line-height:1.1}.pkTile b{font-size:16px}.pkTile small{font-size:12px;color:var(--sub);line-height:1.35}
+.pkNow{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:rgba(47,111,214,.1);border:1px solid rgba(47,111,214,.35)}
+.pkNowI,.pkPin{display:grid;place-items:center;color:#fff;font-weight:900;background:#2f6fd6;border-radius:8px}
+.pkNowI{width:44px;height:44px;font-size:24px;flex:none}.pkNowT{min-width:0;flex:1}
+.pkL2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all;line-height:1.4}
+.pkL1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkPin{width:28px;height:28px;font-size:17px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative}
+.pkPin::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#2f6fd6;border-bottom:0}
+.pkPin.sel{background:#c0562b;transform:scale(1.25)}.pkPin.sel::after{border-top-color:#c0562b}.pkPin.act{box-shadow:0 0 0 4px rgba(47,111,214,.3),0 2px 6px rgba(0,0,0,.35)}
+#pk{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column}#pk.on{display:flex}
+.pkH{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;border-radius:0 0 12px 12px;z-index:3}
+.pkH b{font-size:17px;flex:1}.pkBack{border-radius:10px;padding:7px 12px;font-weight:700}
+#pkBody{flex:1;min-height:0;display:flex;flex-direction:column}
+.pkScroll{flex:1;overflow:auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 90px)}
+.pkMapBox{position:relative;isolation:isolate;z-index:0;height:30vh;min-height:180px;border-radius:12px;overflow:hidden;border:1px solid var(--edge);box-shadow:0 4px 14px var(--sh);margin-bottom:10px}
+.pkMapL{height:34vh}#pkMap{position:absolute;inset:0}
+.pkWait{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;background:rgba(239,229,211,.7);z-index:500}
+.pkCard{border-radius:12px;padding:6px 12px;margin-bottom:10px}
+.pkRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--edge)}.pkRow:last-child{border-bottom:0}
+.pkK{font-size:18px;width:24px;text-align:center;flex:none}.pkTime{font-size:16px}
+.pkIn{flex:1;min-width:0;font:inherit;font-size:15px;padding:9px 10px;border-radius:8px;border:1px solid var(--edge);background:rgba(255,255,255,.55);color:var(--ink)}
+.pkSecT{display:flex;justify-content:space-between;align-items:center;font-weight:800;padding:6px 0 8px}
+.pkPh{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:6px}
+.pkPi{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:rgba(0,0,0,.06);border:1px solid var(--edge);display:grid;place-items:center;font-size:12px;color:var(--sub)}
+.pkPi img{width:100%;height:100%;object-fit:cover;display:block}
+.pkAdd{border:1.5px dashed var(--ac);background:rgba(162,97,58,.07);color:var(--ac)}.pkAddR{margin:4px 0 6px}.pkNoPh{grid-column:1/-1;text-align:center;color:var(--sub);font-size:13px;padding:14px 0;border:1px dashed var(--edge);border-radius:10px}
+.pkPx{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:7px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;cursor:pointer;display:grid;place-items:center}
+.pkFoot{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);border-radius:12px 12px 0 0;z-index:3}
+.pkSearch{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:8px}.pkSB{border-radius:10px;padding:0 14px;font-weight:700}
+.pkQL{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.pkQc{border-radius:8px;flex:none;max-width:60vw;overflow:hidden;text-overflow:ellipsis}.pkQc.on{background:var(--ac);color:#fff;border-color:transparent}
+.pkQS{padding:2px 2px 8px;line-height:1.5}
+.pkDayH{font-weight:800;font-size:14px;color:var(--sub);margin:12px 2px 6px}
+.pkC{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;margin-bottom:8px;cursor:pointer}.pkC.on{outline:2px solid var(--ac)}
+.pkTh{position:relative;width:58px;height:58px;flex:none;border-radius:10px;overflow:hidden;background:#2f6fd6;display:grid;place-items:center}.pkTh img{width:100%;height:100%;object-fit:cover}.pkTh b{color:#fff;font-size:26px}
+.pkTh em{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.6);border-radius:5px;padding:0 5px}
+.pkCt{flex:1;min-width:0;font-size:14px}.pkCl{display:flex;align-items:center;gap:8px;margin-bottom:2px;flex-wrap:wrap}.pkCl b{font-size:16px}
+.pkTag{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:6px;background:rgba(162,97,58,.14);color:var(--ac)}.pkTag.act{background:#2f6fd6;color:#fff}
+.pkGo{font-size:24px;color:var(--sub);flex:none}
+.pkEmpty{text-align:center;padding:30px 10px;line-height:1.9;font-weight:700}
+#pkDet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--bg)!important;box-shadow:0 -8px 30px var(--sh);max-height:72vh;overflow:auto;border-radius:14px 14px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);transform:translateY(105%);transition:transform .28s cubic-bezier(.22,.85,.25,1)}
+#pkDet.on{transform:none}.pkDh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}.pkDh b{font-size:17px}.pkX{border-radius:10px;padding:6px 11px}
+.pkPhS{margin-top:8px}
+#pkView{position:absolute;inset:0;z-index:10;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px}#pkView.on{display:flex}
+#pkView img{max-width:100%;max-height:82vh;object-fit:contain}#pkView .btn{color:#fff;border-radius:10px}
+[data-theme=dark] .pkIn{background:rgba(0,0,0,.25)}[data-theme=dark] .pkTile{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03))}[data-theme=dark] .pkWait{background:rgba(30,25,20,.7)}
 </style>
 
 </head>
@@ -1153,6 +1210,7 @@ body.navigating #fabLoc{display:grid!important}
   <div id="fuelTip" class="glass"></div>
   <div class="fab glass" id="fabLyr" title="圖層">🗂</div>
   <div class="fab glass" id="fabLoc" title="定位">📍</div>
+  <button class="glass" id="fabPk" title="臨時停車"><i>🅿️</i><span>停車</span></button>
 </section>
 
 <!-- ② 紀錄(月曆) -->
@@ -2671,6 +2729,137 @@ async function navEdit(){if(typeof Transit!=='undefined'&&Transit.riding)return 
     try{R=(await geocode(q,p?[p.lat,p.lon]:null)).filter(o=>o.lat!=null).slice(0,10)}catch(err){R=[]}draw()},450)});draw()});
  if(x==='ok'&&JSON.stringify(L.map(q=>[q.lat,q.lon]))!==L0)await navEditApply(L)}
 $('#bStop').onclick=navEdit;
+/* ================== v2.5.3 臨時停車:記錄停在哪(時間、地址、照片)、停車記錄、找附近停過的位置、導航回去 ================== */
+const PK={map:null,mk:{},sel:null,mode:'',cur:null,q:null};
+function pkDB(){if(!DB.park)DB.park={};return DB.park}
+function pkList(){return Object.values(pkDB()).sort((a,b)=>b.t-a.t)}
+function pkId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function pkImg(pid){try{const v=kvGet('pki_'+pid);return typeof v==='string'?v:''}catch(e){return ''}}
+function pkImgSet(pid,url){try{kvSet('pki_'+pid,url);return pkImg(pid)===url}catch(e){return false}}
+function pkActive(){const l=pkList()[0];return l&&!l.done&&Date.now()-l.t<12*36e5?l:null}
+const pkWd=t=>'日一二三四五六'[new Date(t).getDay()];
+function pkDay(t){const d=new Date(t);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}(${pkWd(t)})`}
+function pkHM(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function pkAgo(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.floor(m/60)+' 小時'+(m%60?m%60+' 分':'')+'前':Math.floor(m/1440)+' 天前'}
+function pkSave(){save();pkFab()}
+/* 地圖上的 P 標記 */
+function pkIcon(sel,act){return L.divIcon({className:'',html:`<div class="pkPin${sel?' sel':''}${act?' act':''}">P</div>`,iconSize:[30,36],iconAnchor:[15,34],popupAnchor:[0,-30]})}
+/* ---------- 停車按鈕(導航頁左下) ---------- */
+function pkFab(){const b=$('#fabPk');if(!b)return;const a=pkActive();b.classList.toggle('act',!!a);b.querySelector('span').textContent=a?'停車中':'停車'}
+async function pkMenu(){vib(15);const a=pkActive(),n=pkList().length;
+ const x=await dlg(`<h3 class="pkT">🅿️ 臨時停車</h3>
+  ${a?`<div class="pkNow"><div class="pkNowI">P</div><div class="pkNowT"><b>目前停在</b><div class="pkL2">${esc(a.addr||'(地址讀取中)')}</div><div class="sub">${pkHM(a.t)} 停車 · ${pkAgo(a.t)}</div></div></div>
+   <div class="pkG2"><button class="btn pkB" data-x="walk">🚶 走回車子</button><button class="btn pkB" data-x="view">📄 這次紀錄</button></div>`:''}
+  <div class="pkG2 pkBig"><button class="pkTile" data-x="rec"><i>📍</i><b>記錄停車</b><small>記下位置、時間、照片</small></button>
+   <button class="pkTile" data-x="list"><i>🗂</i><b>停車記錄</b><small>${n?'共 '+n+' 筆 · 找附近停過的':'還沒有紀錄'}</small></button></div>
+  <div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">關閉</button></div>`);
+ if(x==='rec')pkRecord();else if(x==='list')pkOpen('list');else if(x==='walk'&&a)pkGo(a,'walk');else if(x==='view'&&a)pkOpen('list',a.id)}
+/* ---------- 停車頁(全畫面) ---------- */
+function pkPage(){let p=$('#pk');if(p)return p;p=document.createElement('div');p.id='pk';p.innerHTML=`<div class="pkH glass"><button class="btn pkBack" id="pkBack">‹ 返回</button><b id="pkTitle">停車記錄</b><span class="sub" id="pkCnt"></span></div><div id="pkBody"></div><div id="pkDet" class="glass"></div><input type="file" id="pkFile" accept="image/*" multiple hidden><input type="file" id="pkCamF" accept="image/*" capture="environment" hidden><div id="pkView"><img alt=""><button class="btn" id="pkViewX">✕ 關閉</button></div>`;
+ document.body.appendChild(p);$('#pkBack').onclick=pkClose;
+ $('#pkFile').onchange=e=>{pkAddFiles(e.target.files);e.target.value=''};$('#pkCamF').onchange=e=>{pkAddFiles(e.target.files);e.target.value=''};
+ $('#pkView').onclick=e=>{if(e.target.tagName!=='IMG')$('#pkView').classList.remove('on')};return p}
+function pkOpen(mode,selId){const p=pkPage();PK.mode=mode;p.classList.add('on');document.body.classList.add('pkOn');$('#pkDet').classList.remove('on');
+ if(mode==='list')pkRenderList(selId);else pkRenderRec()}
+function pkClose(){if($('#pkView').classList.contains('on')){$('#pkView').classList.remove('on');return}if($('#pkDet').classList.contains('on')&&PK.mode==='list'){pkDetClose();return}
+ $('#pk').classList.remove('on');document.body.classList.remove('pkOn');if(PK.map){PK.map.remove();PK.map=null}PK.mk={};pkFab()}
+function pkMapInit(el,lat,lon,z){if(PK.map){PK.map.remove();PK.map=null}PK.mk={};const m=mkMap(el,{zoomControl:false,tapHold:false});setBase(m,'st');m.setView([lat,lon],z||17);PK.map=m;setTimeout(()=>{if(PK.map!==m)return;m.invalidateSize();if(!m._pkFit)m.setView([lat,lon],z||17)},80);return m}
+/* ---------- 記錄停車 ---------- */
+async function pkRecord(){vib(20);const id=pkId(),r={id,t:Date.now(),lat:null,lon:null,acc:null,addr:'',name:'',note:'',ph:[],mode};
+ PK.cur=id;pkDB()[id]=r;pkOpen('rec');$('#pkAddr').value='定位中…';
+ let g=null;try{g=await getPos()}catch(e){}
+ if(!g||g.lat==null){delete pkDB()[id];pkClose();toast('抓不到目前位置,請確認已開啟定位');return}
+ r.lat=+g.lat.toFixed(6);r.lon=+g.lon.toFixed(6);r.acc=Math.round(g.acc||0);const cp=typeof curPlace==='function'?curPlace(g):null;if(cp&&cp.name)r.name=cp.name;pkSave();
+ if(PK.mode==='rec'&&PK.cur===id){pkRenderRec()}
+ toast('🅿️ 已記錄停車位置',1800);
+ try{const a=await revGeo(r.lat,r.lon);r.addr=a.addr||'';if(!r.name&&a.name)r.name=a.name;pkSave();if(PK.mode==='rec'&&PK.cur===id){const el=$('#pkAddr');if(el&&!el.dataset.ed)el.value=pkAddrTxt(r)}}catch(e){if(!r.addr){r.addr=`${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}`;pkSave();const el=$('#pkAddr');if(el&&!el.dataset.ed)el.value=r.addr}}}
+function pkAddrTxt(r){return (r.name&&!String(r.addr).includes(r.name)?r.name+' · ':'')+(r.addr||'')}
+function pkRenderRec(){const r=pkDB()[PK.cur];if(!r)return;$('#pkTitle').textContent='記錄停車';$('#pkCnt').textContent='';
+ $('#pkBody').innerHTML=`<div class="pkScroll">
+  <div class="pkMapBox"><div id="pkMap"></div>${r.lat==null?'<div class="pkWait">📡 定位中…</div>':''}</div>
+  <div class="pkCard glass">
+   <div class="pkRow"><span class="pkK">🕒</span><div><b class="pkTime">${pkDay(r.t)} ${pkHM(r.t)}</b>${r.acc?`<div class="sub">定位誤差約 ${r.acc} 公尺</div>`:''}</div></div>
+   <div class="pkRow"><span class="pkK">📍</span><input id="pkAddr" class="pkIn" placeholder="停車地址" value="${esc(r.lat==null?'定位中…':pkAddrTxt(r))}"></div>
+   <div class="pkRow"><span class="pkK">📝</span><input id="pkNote" class="pkIn" placeholder="備註(例:B2 柱子 C12、超商門口左邊)" value="${esc(r.note||'')}"></div>
+  </div>
+  <div class="pkCard glass"><div class="pkSecT">📷 停車照片<span class="sub">${r.ph.length?r.ph.length+' 張':'可以拍好幾張,留存車況'}</span></div><div class="pkPh" id="pkPh"></div></div>
+  </div><div class="pkFoot glass"><button class="btn pkB" id="pkDel">🗑 不記了</button><button class="btn pri pkB" id="pkDone">✓ 完成</button></div>`;
+ if(r.lat!=null){const m=pkMapInit('pkMap',r.lat,r.lon,18);L.marker([r.lat,r.lon],{icon:pkIcon(true,true)}).addTo(m);if(r.acc>15)L.circle([r.lat,r.lon],{radius:r.acc,color:'#2f6fd6',weight:1,fillOpacity:.08}).addTo(m)}
+ const ea=$('#pkAddr');ea.oninput=()=>{ea.dataset.ed=1};ea.onchange=()=>{r.addr=ea.value.trim();r.name='';pkSave()};$('#pkNote').onchange=e=>{r.note=e.target.value.trim();pkSave()};
+ pkDrawPh(r,$('#pkPh'),true);
+ $('#pkDone').onclick=()=>{r.addr=ea.value.trim()&&ea.value!=='定位中…'?(ea.dataset.ed?ea.value.trim():r.addr):r.addr;r.note=$('#pkNote').value.trim();pkSave();vib(20);pkClose();toast('已儲存停車紀錄 · 按「停車」可以導航回來',2600)};
+ $('#pkDel').onclick=async()=>{if(await dlg(`<h3>不記這次停車?</h3><p class="sub">這筆紀錄和照片會刪掉。</p><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">取消</button><button class="btn dang" data-x="1">刪除</button></div>`)){pkRemove(r.id);pkClose()}}}
+/* 照片格:拍照、相簿、點開放大、刪除 */
+function pkDrawPh(r,box,edit){if(!box)return;box.innerHTML=r.ph.map((pid,i)=>{const u=pkImg(pid);return `<div class="pkPi" data-i="${i}">${u?`<img src="${u}" alt="">`:'<span>照片遺失</span>'}${edit?`<button class="pkPx" data-rm="${i}" aria-label="刪除">✕</button>`:''}</div>`}).join('')+
+  '';const ad=box.nextElementSibling&&box.nextElementSibling.classList.contains('pkAddR')?box.nextElementSibling:null;if(edit&&!ad)box.insertAdjacentHTML('afterend','<div class="pkG2 pkAddR"><button class="btn pkB pkAdd" data-cam="1">📷 拍照</button><button class="btn pkB pkAdd" data-gal="1">🖼 相簿</button></div>');
+ const adr=box.nextElementSibling;if(edit&&adr){adr.onclick=e=>{if(e.target.closest('[data-cam]')){PK.cur=r.id;pkCamera(r.id)}else if(e.target.closest('[data-gal]')){PK.cur=r.id;$('#pkFile').click()}}}if(!r.ph.length)box.innerHTML='<div class="pkNoPh">還沒有照片</div>';
+ box.onclick=async e=>{const rm=e.target.closest('[data-rm]');if(rm){e.stopPropagation();if(!await dlg(`<h3>刪除這張照片?</h3><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">取消</button><button class="btn dang" data-x="1">刪除</button></div>`))return;const pid=r.ph.splice(+rm.dataset.rm,1)[0];try{kvSet('pki_'+pid,null)}catch(x){}pkSave();pkDrawPh(r,box,edit);pkPhCnt(r);return}
+  if(e.target.closest('[data-cam]')){PK.cur=r.id;pkCamera(r.id);return}if(e.target.closest('[data-gal]')){PK.cur=r.id;$('#pkFile').click();return}
+  const pi=e.target.closest('.pkPi');if(pi&&pi.dataset.i!=null){const u=pkImg(r.ph[+pi.dataset.i]);if(u){$('#pkView img').src=u;$('#pkView').classList.add('on')}}}}
+function pkPhCnt(r){const s=document.querySelector('.pkSecT .sub');if(s)s.textContent=r.ph.length?r.ph.length+' 張':'可以拍好幾張,留存車況'}
+function pkCamera(rid){vib(15);if(IS_APP&&window.Android&&typeof window.Android.takePhoto==='function'){window.Android.takePhoto('rec:'+rid);return}
+ if(IS_APP)toast('要直接開相機,請安裝 v2.5.3 以上的安裝檔;先從相簿選照片',3500);$(IS_APP?'#pkFile':'#pkCamF').click()}
+/* 照片縮成最長 1600px 的 JPEG 再存 */
+function pkShrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('讀不到照片'))};im.src=u})}
+async function pkAddFiles(fl){const r=pkDB()[PK.cur],fs=[...(fl||[])];/* 先複製:清空 input 會讓 FileList 變空 */if(!r||!fs.length)return;let n=0;for(const f of fs){if(!/^image\//.test(f.type||'image/'))continue;try{pkAddPhoto(r,await pkShrink(f));n++}catch(e){}}if(n)toast(`已加入 ${n} 張照片`);else toast('沒有可用的照片')}
+function pkAddPhoto(r,url){const pid='i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);if(!pkImgSet(pid,url)){toast('手機空間不足,照片沒存成功');return false}r.ph.push(pid);pkSave();vib(10);
+ if(PK.mode==='rec'&&PK.cur===r.id){pkDrawPh(r,$('#pkPh'),true);pkPhCnt(r)}else if($('#pkDet').classList.contains('on')&&PK.sel===r.id)pkDet(r.id);return true}
+/* 原生相機拍完會呼叫這裡;網頁被系統重開時,照片先存在 pkpend,下次開啟再補上 */
+window.__nbPhoto=(id,url,err)=>{if(err)toast(err);if(!url)return;const rid=String(id||'').replace(/^rec:/,''),r=pkDB()[rid];if(r&&pkAddPhoto(r,url)){toast('已加入照片');try{window.Android.saveKV('pkpend','')}catch(e){}}};
+function pkPending(){try{if(!(IS_APP&&window.Android&&window.Android.loadKV))return;const s=window.Android.loadKV('pkpend');if(!s)return;const j=JSON.parse(s);window.Android.saveKV('pkpend','');
+ if(j&&j.url&&Date.now()-j.t<36e5){const rid=String(j.id||'').replace(/^rec:/,''),r=pkDB()[rid];if(r){pkAddPhoto(r,j.url);toast('已補上剛剛拍的停車照片')}}}catch(e){}}
+function pkRemove(id){const r=pkDB()[id];if(!r)return;(r.ph||[]).forEach(pid=>{try{kvSet('pki_'+pid,null)}catch(e){}});delete pkDB()[id];pkSave()}
+/* ---------- 停車記錄:地圖 + 依日期排序的清單 + 找附近 ---------- */
+function pkRenderList(selId){const L0=pkList();$('#pkTitle').textContent='停車記錄';$('#pkCnt').textContent=L0.length?L0.length+' 筆':'';PK.q=null;
+ $('#pkBody').innerHTML=`<div class="pkScroll"><div class="pkSearch"><input id="pkQ" class="pkIn" placeholder="輸入地點,看附近有沒有停過車" enterkeyhint="search"><button class="btn pri pkSB" id="pkQB">🔍 搜尋</button></div>
+  <div id="pkQR"></div><div class="pkMapBox pkMapL"><div id="pkMap"></div></div><div id="pkLs"></div></div>`;
+ const c=L0[0]||GEO.last||{lat:24.69,lon:120.9};const m=pkMapInit('pkMap',c.lat,c.lon,L0.length?15:13);
+ L0.forEach((r,i)=>{if(r.lat==null)return;const mk=L.marker([r.lat,r.lon],{icon:pkIcon(false,i===0&&pkActive()===r)}).addTo(m);mk.on('click',()=>pkSelect(r.id,true));PK.mk[r.id]=mk});
+ if(L0.length>1){m._pkFit=1;const b=L.latLngBounds(L0.filter(r=>r.lat!=null).slice(0,40).map(r=>[r.lat,r.lon]));setTimeout(()=>{if(PK.map===m&&!PK.sel&&!PK.q)m.fitBounds(b.pad(.2),{maxZoom:16})},120)}
+ pkDrawCards(L0);$('#pkQB').onclick=pkSearch;$('#pkQ').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pkSearch()}};
+ if(selId)setTimeout(()=>pkSelect(selId,true),250)}
+function pkCard(r,extra){const u=r.ph&&r.ph.length?pkImg(r.ph[0]):'';return `<div class="pkC glass" data-id="${r.id}"><div class="pkTh">${u?`<img src="${u}" alt="">`:'<b>P</b>'}${r.ph&&r.ph.length>1?`<em>${r.ph.length}</em>`:''}</div>
+  <div class="pkCt"><div class="pkCl"><b>${pkHM(r.t)}</b>${extra?`<span class="pkTag">${extra}</span>`:pkActive()===r?'<span class="pkTag act">停車中</span>':''}</div><div class="pkL2">${esc(pkAddrTxt(r)||'(沒有地址)')}</div>${r.note?`<div class="sub pkL1">📝 ${esc(r.note)}</div>`:''}</div><span class="pkGo">›</span></div>`}
+function pkDrawCards(L0,near){const box=$('#pkLs');if(!L0.length){box.innerHTML=`<div class="pkEmpty">${near?'這附近沒有停車紀錄':'還沒有停車紀錄<br><span class="sub">停好車後按「停車 → 記錄停車」就會記在這裡</span>'}</div>`;return}
+ let h='',last='';if(near){h+=`<div class="pkDayH">附近停過的位置(由近到遠)</div>`;L0.forEach(o=>{h+=pkCard(o.r,`${fmtM(o.d)} · ${pkDay(o.r.t)}`)})}
+ else L0.forEach(r=>{const d=pkDay(r.t);if(d!==last){h+=`<div class="pkDayH">${d}</div>`;last=d}h+=pkCard(r)});
+ box.innerHTML=h;box.onclick=e=>{const c=e.target.closest('.pkC');if(c)pkSelect(c.dataset.id,true)}}
+function pkSelect(id,open){const r=pkDB()[id];if(!r)return;PK.sel=id;$$('.pkC').forEach(c=>c.classList.toggle('on',c.dataset.id===id));
+ Object.entries(PK.mk).forEach(([k,mk])=>mk.setIcon(pkIcon(k===id,pkActive()&&pkActive().id===k)));if(PK.map&&r.lat!=null){PK.map._pkFit=1;PK.map.setView([r.lat,r.lon],Math.max(PK.map.getZoom(),17))}
+ if(open)pkDet(id)}
+function pkDet(id){const r=pkDB()[id];if(!r)return;const d=$('#pkDet'),g=GEO.last;
+ d.innerHTML=`<div class="pkDh"><div><b>${pkDay(r.t)} ${pkHM(r.t)}</b><div class="sub">${pkAgo(r.t)}${g&&r.lat!=null?' · 距離你 '+fmtM(dist(g.lat,g.lon,r.lat,r.lon)):''}</div></div><button class="btn pkX" id="pkDx">✕</button></div>
+  <div class="pkRow"><span class="pkK">📍</span><div class="pkL2">${esc(pkAddrTxt(r)||'(沒有地址)')}</div></div>
+  <div class="pkRow"><span class="pkK">📝</span><input id="pkDn" class="pkIn" placeholder="加備註" value="${esc(r.note||'')}"></div>
+  <div class="pkPh pkPhS" id="pkDph"></div>
+  <div class="pkG2"><button class="btn pri pkB" data-go="walk">🚶 走路導航</button><button class="btn pri pkB" data-go="ride">${MODES[MODES[mode]&&MODES[mode].road&&mode!=='walk'?mode:'scooter'].e} 騎車導航</button></div>
+  <div class="pkG2"><button class="btn pkB" data-a="done">${r.done?'↺ 標回停車中':'✓ 已牽車'}</button><button class="btn pkB pkDang" data-a="del">🗑 刪除</button></div>`;
+ d.classList.add('on');pkDrawPh(r,$('#pkDph'),true);$('#pkDx').onclick=pkDetClose;$('#pkDn').onchange=e=>{r.note=e.target.value.trim();pkSave();pkRefreshCard(r)};
+ d.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>pkGo(r,b.dataset.go));
+ d.querySelector('[data-a="done"]').onclick=()=>{r.done=!r.done;pkSave();pkDet(id);pkRefreshCard(r);toast(r.done?'已標記牽車':'已標回停車中')};
+ d.querySelector('[data-a="del"]').onclick=async()=>{if(!await dlg(`<h3>刪除這筆停車紀錄?</h3><p class="sub">${esc(pkDay(r.t)+' '+pkHM(r.t))}的紀錄和照片都會刪掉。</p><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">取消</button><button class="btn dang" data-x="1">刪除</button></div>`))return;pkRemove(id);pkDetClose();pkRenderList()}}
+function pkDetClose(){$('#pkDet').classList.remove('on');PK.sel=null;$$('.pkC').forEach(c=>c.classList.remove('on'))}
+function pkRefreshCard(r){const c=document.querySelector(`.pkC[data-id="${r.id}"]`);if(c)c.outerHTML=pkCard(r)}
+/* 找附近:輸入地點 → 這附近 500 公尺(沒有就 1.5 公里)內停過的位置;也比對地址、備註文字 */
+async function pkSearch(){const q=$('#pkQ').value.trim(),box=$('#pkQR');if(!q){pkDrawCards(pkList());box.innerHTML='';return}vib(10);
+ const txt=pkList().filter(r=>(pkAddrTxt(r)+' '+(r.note||'')).includes(q));box.innerHTML='<div class="sub pkQS">🔎 搜尋中…</div>';
+ let res=[];try{const g=GEO.last;res=(await geocode(q,g?[g.lat,g.lon]:null)).filter(o=>o.lat!=null).slice(0,6)}catch(e){}
+ if(!res.length&&!txt.length){box.innerHTML='<div class="sub pkQS">找不到這個地點,換個關鍵字試試</div>';return}
+ box.innerHTML=(res.length?`<div class="pkQL">${res.map((o,i)=>`<button class="btn pkQc" data-i="${i}">${esc((o.name||o.addr||'').slice(0,16))}</button>`).join('')}</div>`:'')+(txt.length?`<div class="sub pkQS">地址或備註含「${esc(q)}」:${txt.length} 筆</div>`:'');
+ box.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pkNear(res[+b.dataset.i],b));
+ if(res.length)pkNear(res[0],box.querySelector('[data-i="0"]'));else pkDrawCards(txt)}
+function pkNear(o,btn){$$('.pkQc').forEach(b=>b.classList.toggle('on',b===btn));let R=500;let L0=pkList().filter(r=>r.lat!=null).map(r=>({r,d:dist(o.lat,o.lon,r.lat,r.lon)})).filter(x=>x.d<=R);
+ if(!L0.length){R=1500;L0=pkList().filter(r=>r.lat!=null).map(r=>({r,d:dist(o.lat,o.lon,r.lat,r.lon)})).filter(x=>x.d<=R)}L0.sort((a,b)=>a.d-b.d);
+ if(PK.q)PK.map.removeLayer(PK.q);PK.q=L.layerGroup([L.circle([o.lat,o.lon],{radius:R,color:'#a2613a',weight:1.5,dashArray:'5 5',fillOpacity:.05}),L.circleMarker([o.lat,o.lon],{radius:7,color:'#fff',weight:2,fillColor:'#a2613a',fillOpacity:1})]).addTo(PK.map);
+ PK.map._pkFit=1;PK.map.fitBounds(L.latLng(o.lat,o.lon).toBounds(R*2.2));
+ const s=$('#pkQR .pkQS2');if(s)s.remove();$('#pkQR').insertAdjacentHTML('beforeend',`<div class="sub pkQS pkQS2">${L0.length?`「${esc(o.name||'')}」${R}公尺內停過 <b>${L0.length}</b> 次,最近一次 ${pkDay(Math.max(...L0.map(x=>x.r.t)))}`:`「${esc(o.name||'')}」附近 1.5 公里內沒有停過車`}</div>`);
+ pkDrawCards(L0,true)}
+/* 導航到停車位置 */
+function pkGo(r,how){if(r.lat==null)return toast('這筆紀錄沒有位置');vib(20);const want=how==='walk'?'walk':(MODES[mode]&&MODES[mode].road&&mode!=='walk'?mode:'scooter');
+ if($('#pk')&&$('#pk').classList.contains('on')){$('#pk').classList.remove('on');document.body.classList.remove('pkOn');if(PK.map){PK.map.remove();PK.map=null}PK.mk={}}
+ PK.goId=r.id;show('nav');if(mode!==want)setMode(want);const pt={name:'🅿️ 停車位置',lat:r.lat,lon:r.lon,addr:pkAddrTxt(r)};setTimeout(()=>{P.pts=[{cur:1,name:'目前位置'},pt];renderWps();autoPlan()},50)}
+$('#fabPk').onclick=pkMenu;pkFab();setTimeout(pkPending,1500);
+
 /* 偏離路線時優先接回「一開始選的路線」:找原路線前方最近的接回點,只重新規劃中間這一小段,之後完全照原路線走;
    同時算一條全新路線備用,只有接回原路線明顯比較久(超過 1.5 倍)才改走新路線 */
 function snapAhead(B,p,from){let best={d:1e9,along:from};const kx=Math.cos(p.lat*R2)*111320,ky=110540;
@@ -3388,10 +3577,10 @@ async function backTrip(path,md){const L=cumDist(path),T=L[L.length-1];if(T<150)
  let tr=null;try{tr=await traceSeg(path,md)}catch(e){}
  if(tr){const tp=tripPts(tr),c=cumDist(tp);if(c[c.length-1]>T*1.25+150)tr=null}return tr}
 function backPrep(rec,rpts){const path=backPath(rec,rpts);if(!path)return null;const md=rec.mode&&MODES[rec.mode]?rec.mode:mode;BK={id:rec.id,path,md,pr:backTrip(path,md).catch(()=>null)};return BK}
-async function arriveCard(rec,rpts){try{$('#banner').style.display='none'}catch(e){}if(!rec||!rec.from||rec.from.lat==null)return;const fromN=rec.from.name&&rec.from.name!=='目前位置'?rec.from.name:'出發地';
+async function arriveCard(rec,rpts){try{if(rec&&rec.to&&rec.to.name==='🅿️ 停車位置'&&PK.goId&&pkDB()[PK.goId]){pkDB()[PK.goId].done=true;PK.goId=null;pkSave()}}catch(e){}try{$('#banner').style.display='none'}catch(e){}if(!rec||!rec.from||rec.from.lat==null)return;const fromN=rec.from.name&&rec.from.name!=='目前位置'?rec.from.name:'出發地';
  try{backPrep(rec,rpts)}catch(e){}
- const r=await dlg(`<h3>🏁 已抵達${esc(rec.to&&rec.to.name?' '+rec.to.name:'目的地')}</h3><p class="sub">${rec.sim?'(模擬導航不會存成紀錄)':'已儲存這次的導航紀錄。'}要回去的時候,可以直接用剛剛來的路線原路返回(已經幫你把反方向的路線算好了)。</p><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">完成</button><button class="btn pri" data-x="1">↩ 原路返回</button></div>`);
- if(r==1||r==='1')goBack(rec,rpts)}
+ const r=await dlg(`<h3>🏁 已抵達${esc(rec.to&&rec.to.name?' '+rec.to.name:'目的地')}</h3><p class="sub">${rec.sim?'(模擬導航不會存成紀錄)':'已儲存這次的導航紀錄。'}要回去的時候,可以直接用剛剛來的路線原路返回(已經幫你把反方向的路線算好了)。</p>${MODES[mode]&&MODES[mode].road&&mode!=='walk'?'<div class="pkG2" style="margin-bottom:8px"><button class="btn pkB" data-x="pk">🅿️ 記錄停車</button><button class="btn pri pkB" data-x="1">↩ 原路返回</button></div><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">完成</button></div>':'<div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">完成</button><button class="btn pri" data-x="1">↩ 原路返回</button></div>'}`);
+ if(r==='pk'){pkRecord();return}if(r==1||r==='1')goBack(rec,rpts)}
 function goBack(rec,rpts){const fromN=rec.from.name&&rec.from.name!=='目前位置'?rec.from.name:'出發地';
  if(!BK||BK.id!==rec.id)backPrep(rec,rpts);
  if(rec.mode&&MODES[rec.mode]&&MODES[rec.mode].road&&rec.mode!==mode)setMode(rec.mode);
@@ -5859,9 +6048,9 @@ $('#fCam').onchange=async e=>{try{const t=await e.target.files[0].text();const a
 $('#bCamClr').onclick=async()=>{if(!await askDel('清除你回報的測速照相?','清除後無法復原。','清除'))return;DB.cams=[];save();camInfo();toast('已清除')};
 $('#sSpdo').onchange=e=>{S.spdo=+e.target.value;saveS()};$('#sSpdCal').onchange=e=>{S.spdCal=+e.target.value;saveS()};
 /* 備份 */
-$('#bBk').onclick=()=>{flush();saveFile('行跡導航備份_'+todayStr()+'.json',JSON.stringify({...DB,s:{...S,tdxKey:'',gkey:''}}))};
+$('#bBk').onclick=()=>{flush();const pkImgs={};Object.values(DB.park||{}).forEach(r=>(r.ph||[]).forEach(pid=>{const u=pkImg(pid);if(u)pkImgs[pid]=u}));saveFile('行跡導航備份_'+todayStr()+'.json',JSON.stringify({...DB,pkImgs,s:{...S,tdxKey:'',gkey:''}}))};
 $('#fBk').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j.recs&&!j.fav)throw 0;const ids=new Set(DB.recs.map(r=>r.id));(j.recs||[]).forEach(r=>{if(!ids.has(r.id))DB.recs.push(r)});
- Object.assign(DB.fav,j.fav||{});(j.cats||[]).forEach(c=>{if(!DB.cats.some(x=>x.k===c.k))DB.cats.splice(DB.cats.length-1,0,c)});save();updSet();toast('備份已合併匯入')}catch(x){toast('備份檔格式不正確')}e.target.value=''};
+ Object.assign(DB.fav,j.fav||{});if(j.park){pkDB();Object.entries(j.park).forEach(([k,v])=>{if(!DB.park[k])DB.park[k]=v})}if(j.pkImgs)Object.entries(j.pkImgs).forEach(([k,v])=>{if(!pkImg(k))pkImgSet(k,v)});(j.cats||[]).forEach(c=>{if(!DB.cats.some(x=>x.k===c.k))DB.cats.splice(DB.cats.length-1,0,c)});save();updSet();toast('備份已合併匯入')}catch(x){toast('備份檔格式不正確')}e.target.value=''};
 $('#bClr').onclick=async()=>{if(await dlg(`<h3>清除全部資料?</h3><p class="sub">導航紀錄、收藏地點、分類都會刪除,無法復原(建議先匯出備份)。</p><div class="acts" style="justify-content:flex-end"><button class="btn" data-x="0">取消</button><button class="btn dang" data-x="1">全部清除</button></div>`)){DB={recs:[],fav:{},cats:DEF_CATS.map(c=>({...c})),recent:[]};flush();updSet();Fav.draw();toast('已清除')}};
 /* 離線地圖 */
 const OFF_AREAS=()=>[['view','目前「地圖」頁畫面範圍'],['all','🇹🇼 全台灣(含離島,依各縣市陸地範圍)'],...Object.keys(CITY).map(c=>[c,c])];
@@ -6439,7 +6628,7 @@ setInterval(()=>navFavDraw(),1500);
    · 小改版:只更新 app/index.html → 手機下載新網頁存起來,下次開啟(或立即)套用,不用重裝
    · 大改版(要新的原生功能):minApk 提高 → 提示下載新的 APK
    · 安裝檔:每個版本一個 Release(app-v版本),可以選最新或舊版本下載到手機 */
-const APP_VER='2.5.2';
+const APP_VER='2.5.3';
 const UPD={repo:'IanLin1120/xingji-roaddata',raw:'https://raw.githubusercontent.com/IanLin1120/xingji-roaddata/main/app/',busy:0};
 function verGt(a,b){const x=String(a||0).split('.').map(Number),y=String(b||0).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
 function apkInfo(){try{return IS_APP&&NB.appInfo?JSON.parse(NB.appInfo()):null}catch(e){return null}}
